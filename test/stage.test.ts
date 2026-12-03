@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { FILTER_CALLS, INLINE_GLSL, INLINE_HELPERS, PASS_GLSL, PASS_HELPERS, REGION_GLSL, STEP_CALLS, STEP_FILTER, glslLiteral } from "../src/glsl";
-import { DEFAULT_PARAMS, MAX_DRAWS, MAX_IIR_RADIUS } from "../src/model";
-import { DRAWS_KEY, EDIT_KEYS, LABELS, STAGE_ID, bagValue } from "../src/params";
+import { DEFAULT_PARAMS, MAX_DRAWS, MAX_IIR_RADIUS, drawCount, reachOf, type Params } from "../src/model";
+import { DRAWS_KEY, EDIT_KEYS, LABELS, REACH_KEY, STAGE_ID, bagValue } from "../src/params";
 import { PRIORITY, sharpeningStage } from "../src/stage";
 import { fetchBudget, inlineFetches } from "./support/fetch-budget";
 
@@ -26,7 +26,7 @@ describe("the stage", () => {
     expect(stage.priority).toBe(PRIORITY);
   });
 
-  it("runs one four-channel pass for as many draws as the bag says", () => {
+  it("runs one four-channel pass for as many draws as its derived count says", () => {
     expect(stage.passes).toHaveLength(1);
     expect(pass).toMatchObject({ channels: 4, iterations: { key: DRAWS_KEY, max: MAX_DRAWS }, region: REGION_GLSL });
   });
@@ -35,7 +35,7 @@ describe("the stage", () => {
     const keys = pass.uniforms?.map((u) => u.key) ?? [];
     expect([...keys].sort()).toEqual([...EDIT_KEYS].sort());
     for (const u of pass.uniforms ?? []) expect(u.default).toBe(bagValue(DEFAULT_PARAMS, u.key as (typeof EDIT_KEYS)[number]));
-    expect(stage.uniforms.map((u) => u.key).sort()).toEqual([...EDIT_KEYS, DRAWS_KEY].sort());
+    expect(stage.uniforms.map((u) => u.key).sort()).toEqual([...EDIT_KEYS, DRAWS_KEY, REACH_KEY].sort());
   });
 
   it("declares every pass uniform in the stage's own uniforms, which presets and paste read", () => {
@@ -44,7 +44,7 @@ describe("the stage", () => {
   });
 
   it("gives every control its own stage label, as the preset dialog lists them flat", () => {
-    const labels = stage.uniforms.filter((u) => u.key !== DRAWS_KEY).map((u) => u.label);
+    const labels = stage.uniforms.filter((u) => !u.derived).map((u) => u.label);
     expect(new Set(labels).size).toBe(labels.length);
   });
 
@@ -52,8 +52,25 @@ describe("the stage", () => {
     for (const key of ["on", "edgesOnly", "haloControl"]) {
       expect(stage.uniforms.find((u) => u.key === key)).toMatchObject({ glslType: "bool", default: false });
     }
-    for (const u of stage.uniforms) if (u.key !== DRAWS_KEY) expect(u.label).toBe(LABELS[u.key as (typeof EDIT_KEYS)[number]]);
-    expect(stage.name).toBe("USM & RL Sharpening");
+    for (const u of stage.uniforms) if (!u.derived) expect(u.label).toBe(LABELS[u.key as (typeof EDIT_KEYS)[number]]);
+    expect(stage.name).toBe("USM and RL Sharpening");
+  });
+
+  it("derives the draw count from the edit on every frame and stores none", () => {
+    const draws = stage.uniforms.find((u) => u.key === DRAWS_KEY);
+    expect(draws).toMatchObject({ glslType: "int", default: 0, derived: true });
+    const valuesOf = (p: Params) => Object.fromEntries(EDIT_KEYS.map((key) => [key, bagValue(p, key)]));
+    expect(stage.deriveUniforms?.(valuesOf(DEFAULT_PARAMS))).toEqual({ [DRAWS_KEY]: 0, [REACH_KEY]: 0 });
+    const rld: Params = { ...DEFAULT_PARAMS, on: true, method: "rld", deconvIterations: 80 };
+    expect(stage.deriveUniforms?.(valuesOf(rld))).toEqual({ [DRAWS_KEY]: drawCount(rld), [REACH_KEY]: reachOf(rld) });
+    const usm: Params = { ...DEFAULT_PARAMS, on: true, radius: 2, edgesOnly: true };
+    expect(stage.deriveUniforms?.(valuesOf(usm))).toEqual({ [DRAWS_KEY]: drawCount(usm), [REACH_KEY]: reachOf(usm) });
+  });
+
+  it("runs on a crop of the photo, its pass reaching as far as the derived reach says", () => {
+    expect(stage.windowSafe).toBe(true);
+    expect(pass.reach).toEqual({ key: REACH_KEY });
+    expect(stage.uniforms.find((u) => u.key === REACH_KEY)).toMatchObject({ glslType: "float", default: 0, derived: true });
   });
 
   it("is dormant while it draws nothing", () => {

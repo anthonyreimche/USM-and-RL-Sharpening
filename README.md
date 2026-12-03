@@ -9,7 +9,7 @@ alone.
 
 ## Controls
 
-- **Enabled**: the switch (the panel is titled USM & RL Sharpening). Off is
+- **Enabled**: the switch (the panel is titled USM and RL Sharpening). Off is
   where a photo starts, so an untouched photo costs nothing. No Amount is a
   no-op for both methods, which is why this one is a switch.
 - **Contrast threshold** (0 to 200, default 20): how much local contrast a
@@ -51,7 +51,9 @@ The panel also works inside a mask, so the sharpening can be local.
 - Radii are in pixels of the photo. In Develop, at a render resolution below
   the photo's own size, every radius shrinks with it, as it would in a
   preview of the original tool; very small radii then switch off (below 0.25
-  px). Judge fine sharpening at 100 % or in an export.
+  px). Zoomed in on Safelight 3.2.9 with render resolution on **Dynamic** (the
+  default), the view settles on the photo's own pixels a moment after you
+  stop, sharpened as a full-size export is.
 - Cost: one draw for the lightness, three for the contrast mask, two to six
   for the unsharp mask (one to four more for edges only), two to four per
   deconvolution iteration and one or two for the result. No draw reads more

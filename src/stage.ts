@@ -4,8 +4,8 @@
 // display tools, in linear Rec.709, RawTherapee's "sRGB" working space.
 
 import { INLINE_GLSL, INLINE_HELPERS, PASS_GLSL, PASS_HELPERS, REGION_GLSL } from "./glsl";
-import { DEFAULT_PARAMS, MAX_DRAWS, RANGES, type NumericKey } from "./model";
-import { DRAWS_KEY, EDIT_KEYS, LABELS, STAGE_ID, bagValue, isSwitch, type EditKey } from "./params";
+import { DEFAULT_PARAMS, MAX_DRAWS, RANGES, drawCount, reachOf, type NumericKey } from "./model";
+import { DRAWS_KEY, EDIT_KEYS, LABELS, REACH_KEY, STAGE_ID, bagValue, isSwitch, readUniforms, type EditKey } from "./params";
 import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
 
 /** After impulse noise reduction (10), sharpen edges (120) and microcontrast
@@ -20,19 +20,21 @@ const edit = (key: EditKey): UniformDeclaration => {
   return { ...base, glslType: "float", range: isNumeric(key) ? { ...RANGES[key] } : { min: 0, max: 1, step: 1 } };
 };
 
-const DRAWS: UniformDeclaration = { key: DRAWS_KEY, glslType: "int", default: 0 };
+const DRAWS: UniformDeclaration = { key: DRAWS_KEY, glslType: "int", default: 0, derived: true };
+const REACH: UniformDeclaration = { key: REACH_KEY, glslType: "float", default: 0, derived: true };
 
 export function sharpeningStage(): ProcessingStageContribution {
   return {
     id: STAGE_ID,
-    name: "USM & RL Sharpening",
+    name: "USM and RL Sharpening",
     phase: "display-adjust",
     priority: PRIORITY,
     reads: "current",
+    windowSafe: true,
     space: { encoding: "linear", primaries: "rec709" },
     glsl: INLINE_GLSL,
     helpers: INLINE_HELPERS,
-    uniforms: [...EDIT_KEYS.map(edit), DRAWS],
+    uniforms: [...EDIT_KEYS.map(edit), DRAWS, REACH],
     passes: [
       {
         channels: 4,
@@ -41,8 +43,13 @@ export function sharpeningStage(): ProcessingStageContribution {
         region: REGION_GLSL,
         iterations: { key: DRAWS_KEY, max: MAX_DRAWS },
         uniforms: EDIT_KEYS.map(edit),
+        reach: { key: REACH_KEY },
       },
     ],
+    deriveUniforms: (values) => {
+      const p = readUniforms(values);
+      return { [DRAWS_KEY]: drawCount(p), [REACH_KEY]: reachOf(p) };
+    },
     dormantWhen: { [DRAWS_KEY]: 0 },
     mask: { maskable: true },
   };

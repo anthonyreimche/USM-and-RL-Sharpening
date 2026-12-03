@@ -12,14 +12,12 @@
 // mask's in the Masking panel.
 
 import { SharpeningPanel, TITLE } from "./Panel";
-import { DRAWS_KEY, EDIT_KEYS, EXT_ID, qualified, rederivePatch, resetPatch } from "./params";
+import { EDIT_KEYS, EXT_ID, qualified, resetPatch } from "./params";
 import { api, initRuntime } from "./rt";
-import type { DevelopState, SafelightAPI } from "./safelight";
+import type { SafelightAPI } from "./safelight";
 import { sharpeningStage } from "./stage";
 
 export const PANEL_ID = `${EXT_ID}.panel`;
-
-let unsubscribe: (() => void) | null = null;
 
 function reset(): void {
   const dev = api.stores.useDevelopStore.getState();
@@ -37,28 +35,6 @@ export function activate(host: SafelightAPI): void {
     defaultDock: { module: "develop", direction: "right", width: 280 },
     modules: ["develop"],
     onReset: reset,
-    mask: { component: SharpeningPanel, owns: [...EDIT_KEYS.map(qualified), qualified(DRAWS_KEY)] },
+    mask: { component: SharpeningPanel, owns: EDIT_KEYS.map(qualified) },
   });
-
-  unsubscribe?.();
-  // A bag whose draw count disagrees with its edit (a preset or paste that
-  // carried only some keys) is re-derived live, the photo's and each mask's.
-  unsubscribe = host.stores.useDevelopStore.subscribe((state: DevelopState, prev: DevelopState) => {
-    if (state.params.masks !== prev.params.masks) {
-      for (const mask of state.params.masks) {
-        if (prev.params.masks.some((m) => m.id === mask.id && m.bag === mask.bag)) continue;
-        const patch = mask.bag ? rederivePatch(mask.bag) : null;
-        if (patch) state.updateMaskBag(mask.id, patch);
-      }
-    }
-    if (state.paramBag === prev.paramBag) return;
-    const patch = rederivePatch(state.paramBag);
-    if (patch) state.setDynParams(patch);
-  });
-}
-
-/** The host sweeps the stage and the panel after every deactivate. */
-export function deactivate(): void {
-  unsubscribe?.();
-  unsubscribe = null;
 }

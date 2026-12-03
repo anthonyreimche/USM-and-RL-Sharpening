@@ -4,16 +4,16 @@
 // kept in order; the edge and halo sliders show while their switch is on.
 //
 // It edits whatever useParamScope hands it: the photo's bag in the dock, a
-// mask's in the Masking panel. A drag writes the value and the draw count
-// live and commits on release, so one gesture is one undo step; a switch
-// commits at once. Each change reads the bag the scope holds now, as drags
-// outrun renders.
+// mask's in the Masking panel. A drag writes the value live and commits on
+// release, so one gesture is one undo step; a switch commits at once. Each
+// change reads the bag the scope holds now, as drags outrun renders.
 
-import { DEFAULT_PARAMS, RANGES, drawCount, type Method, type NumericKey, type Params } from "./model";
-import { DRAWS_KEY, LABELS, PANEL_LABELS, bagValue, qualified, readParams, type EditKey, type Switch } from "./params";
+import { DEFAULT_PARAMS, RANGES, type Method, type NumericKey, type Params } from "./model";
+import { LABELS, PANEL_LABELS, bagValue, qualified, readParams, type EditKey, type Switch } from "./params";
 import { React, api } from "./rt";
 
-export const TITLE = "USM & RL Sharpening";
+/** The extension's name, which core shows as the panel's title. */
+export const TITLE = "USM and RL Sharpening";
 
 const METHODS: { value: Method; label: string }[] = [
   { value: "usm", label: "Unsharp mask" },
@@ -41,7 +41,6 @@ export function SharpeningPanel() {
   const write = (next: Params, keys: readonly EditKey[]) => {
     const patch: Record<string, number | boolean> = {};
     for (const key of keys) patch[qualified(key)] = bagValue(next, key);
-    patch[qualified(DRAWS_KEY)] = drawCount(next);
     scope.setParams(patch);
   };
 
@@ -73,7 +72,8 @@ export function SharpeningPanel() {
       label={LABELS[key]}
       onChange={(checked) => {
         write({ ...readParams(scope.getParams()), [key]: checked }, [key]);
-        scope.commit(`${TITLE}: ${LABELS[key].toLowerCase()} ${checked ? "on" : "off"}`);
+        const state = checked ? "on" : "off";
+        scope.commit(key === "on" ? `${TITLE} ${state}` : `${TITLE}: ${LABELS[key].toLowerCase()} ${state}`);
       }}
     />
   );
@@ -81,10 +81,12 @@ export function SharpeningPanel() {
   const usm = p.method === "usm";
 
   return (
-    <Stack gap={6} style={{ padding: 8 }}>
-      {toggle("on")}
-      {slider("contrast")}
-      {slider("blurRadius")}
+    <Stack gap={6} style={scope.maskId === null ? { padding: 12 } : undefined}>
+      <Stack gap={2}>
+        {toggle("on")}
+        {slider("contrast")}
+        {slider("blurRadius")}
+      </Stack>
       <SegmentedControl
         size="sm"
         value={p.method}
@@ -96,26 +98,32 @@ export function SharpeningPanel() {
       />
       {usm ? (
         <>
-          {slider("radius")}
-          <Section title="Threshold">{THRESHOLD.map((key) => slider(key))}</Section>
-          {slider("amount")}
-          {toggle("edgesOnly")}
-          {p.edgesOnly ? (
-            <>
-              {slider("edgesRadius")}
-              {slider("edgesTolerance")}
-            </>
-          ) : null}
-          {toggle("haloControl")}
-          {p.haloControl ? slider("haloAmount") : null}
+          <Stack gap={2}>{slider("radius")}</Stack>
+          <Section title="Threshold">
+            <Stack gap={2}>{THRESHOLD.map((key) => slider(key))}</Stack>
+          </Section>
+          <Stack gap={2}>{slider("amount")}</Stack>
+          <Stack gap={2}>
+            {toggle("edgesOnly")}
+            {p.edgesOnly ? (
+              <>
+                {slider("edgesRadius")}
+                {slider("edgesTolerance")}
+              </>
+            ) : null}
+          </Stack>
+          <Stack gap={2}>
+            {toggle("haloControl")}
+            {p.haloControl ? slider("haloAmount") : null}
+          </Stack>
         </>
       ) : (
-        <>
+        <Stack gap={2}>
           {slider("deconvRadius")}
           {slider("deconvAmount")}
           {slider("deconvDamping")}
           {slider("deconvIterations")}
-        </>
+        </Stack>
       )}
     </Stack>
   );

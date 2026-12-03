@@ -3,12 +3,15 @@ import {
   BILATERAL_TABLES,
   DEFAULT_PARAMS,
   MAX_DRAWS,
+  RANGES,
   bilateralDraws,
   bilateralTable,
   drawCount,
   iirRadius,
   isActive,
   kernelFor,
+  kernelReach,
+  reachOf,
   schedule,
   type Params,
 } from "../src/model";
@@ -133,5 +136,49 @@ describe("the schedule", () => {
 
   it("skips the iterations where the radius drops below GAUSS_SKIP", () => {
     expect(schedule(on({ method: "rld", deconvRadius: 0.4 }), 0.5).iterations).toBe(0);
+  });
+});
+
+describe("ranges", () => {
+  it("put each default and each end on its slider's step grid", () => {
+    const onGrid = (v: number, min: number, step: number) => Math.abs((v - min) / step - Math.round((v - min) / step)) < 1e-9;
+    for (const [key, { min, max, step }] of Object.entries(RANGES)) {
+      expect(onGrid(DEFAULT_PARAMS[key as keyof typeof RANGES], min, step), `${key} default`).toBe(true);
+      expect(onGrid(max, min, step), `${key} max`).toBe(true);
+    }
+  });
+});
+
+describe("reach", () => {
+  it("is how far each kernel reads on each side", () => {
+    expect(kernelReach(0.2, "standard")).toBe(0);
+    expect(kernelReach(0.5, "standard")).toBe(1);
+    expect(kernelReach(0.7, "div")).toBe(2);
+    expect(kernelReach(1.0, "mult")).toBe(3);
+    // The recursion reads its radius ahead and again behind the far edge it corrects.
+    expect(kernelReach(2, "standard")).toBe(2 * iirRadius(2) + 1);
+  });
+
+  it("is nothing while the edit draws nothing", () => {
+    expect(reachOf(DEFAULT_PARAMS)).toBe(0);
+  });
+
+  it("adds every step's kernel, each deconvolution iteration twice", () => {
+    const rld = on({ method: "rld", deconvRadius: 0.75, deconvIterations: 30, contrast: 0, blurRadius: 0 });
+    expect(reachOf(rld)).toBe(30 * (kernelReach(0.75, "div") + kernelReach(0.75, "mult")));
+    const usm = on({ radius: 0.5, contrast: 0, blurRadius: 0 });
+    expect(reachOf(usm)).toBe(kernelReach(0.5, "standard"));
+  });
+
+  it("counts the blend mask's gradient and blur, the edges' bilateral window and the halo's neighbours", () => {
+    const plain = on({ radius: 0.5, contrast: 0, blurRadius: 0 });
+    const blend = on({ radius: 0.5, contrast: 20, blurRadius: 0 });
+    expect(reachOf(blend) - reachOf(plain)).toBe(1 + kernelReach(2, "standard"));
+    const edges = on({ radius: 0.5, contrast: 0, blurRadius: 0, edgesOnly: true, edgesRadius: 1.9 });
+    expect(reachOf(edges) - reachOf(plain)).toBe(BILATERAL_TABLES[bilateralTable(1.9)].r);
+    const halo = on({ radius: 0.5, contrast: 0, blurRadius: 0, haloControl: true });
+    expect(reachOf(halo) - reachOf(plain)).toBe(2);
+    const blurred = on({ radius: 0.5, contrast: 0, blurRadius: 1.2 });
+    expect(reachOf(blurred) - reachOf(plain)).toBe(kernelReach(1.2, "standard"));
   });
 });

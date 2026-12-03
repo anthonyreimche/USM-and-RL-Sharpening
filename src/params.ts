@@ -1,9 +1,10 @@
 // The param-bag contract. The edit is RawTherapee's Sharpening params under the
-// stage's qualified keys, the switches as booleans and the method as 0 or 1. One derived
-// key, `draws`, is the pass's draw count: 0 while the edit changes nothing, so
-// an untouched photo never runs the passes.
+// stage's qualified keys, the switches as booleans and the method as 0 or 1. The
+// pass's draw count, `draws`, is a derived uniform the stage works out from the
+// edit on every frame (stage.ts), never stored: 0 while the edit changes
+// nothing, so an untouched photo never runs the passes.
 
-import { DEFAULT_PARAMS, RANGES, drawCount, type NumericKey, type Params } from "./model";
+import { DEFAULT_PARAMS, RANGES, type NumericKey, type Params } from "./model";
 
 export const EXT_ID = "usm-rl-sharpening";
 export const STAGE_ID = `${EXT_ID}.sharpen`;
@@ -31,6 +32,7 @@ export const EDIT_KEYS: readonly EditKey[] = [
   "deconvIterations",
 ];
 export const DRAWS_KEY = "draws" as const;
+export const REACH_KEY = "reach" as const;
 
 /** The panel's labels, which the stage's uniforms share. */
 export const LABELS: Record<EditKey, string> = {
@@ -57,6 +59,7 @@ export const LABELS: Record<EditKey, string> = {
 
 /** Where the panel's section already says it, the deconvolution controls read short. */
 export const PANEL_LABELS: Partial<Record<EditKey, string>> = {
+  edgesRadius: "Edge radius",
   deconvRadius: "Radius",
   deconvAmount: "Amount",
   deconvDamping: "Damping",
@@ -81,7 +84,7 @@ const WHOLE: ReadonlySet<NumericKey> = new Set<NumericKey>([
   "deconvIterations",
 ]);
 
-export const qualified = (key: EditKey | typeof DRAWS_KEY): string => `${STAGE_ID}.${key}`;
+export const qualified = (key: EditKey): string => `${STAGE_ID}.${key}`;
 
 type Bag = Readonly<Record<string, unknown>>;
 type Patch = Record<string, number | boolean>;
@@ -94,11 +97,10 @@ function readNumber(key: NumericKey, v: number): number {
   return WHOLE.has(key) ? Math.round(clamped) : clamped;
 }
 
-/** `bag` is the host's untyped per-photo bag; a missing or non-finite value reads as the default. */
-export function readParams(bag: Bag): Params {
+function readEach(valueOf: (key: EditKey) => unknown): Params {
   const out: Params = { ...DEFAULT_PARAMS };
   for (const key of EDIT_KEYS) {
-    const v = bag[qualified(key)];
+    const v = valueOf(key);
     if (isSwitch(key) && typeof v === "boolean") out[key] = v;
     else if (!finite(v)) continue;
     else if (key === "method") out.method = v >= 0.5 ? "rld" : "usm";
@@ -108,6 +110,12 @@ export function readParams(bag: Bag): Params {
   return out;
 }
 
+/** `bag` is the host's untyped per-photo bag; a missing or non-finite value reads as the default. */
+export const readParams = (bag: Bag): Params => readEach((key) => bag[qualified(key)]);
+
+/** The stage's uniform values by their own keys, as deriveUniforms hands them over. */
+export const readUniforms = (values: Bag): Params => readEach((key) => values[key]);
+
 /** A param as the bag holds it. */
 export function bagValue(p: Params, key: EditKey): number | boolean {
   if (key === "method") return p.method === "rld" ? 1 : 0;
@@ -115,19 +123,11 @@ export function bagValue(p: Params, key: EditKey): number | boolean {
   return p[key];
 }
 
-/** The edit and its draw count. */
+/** The edit as the bag holds it. */
 export function bagPatch(p: Params): Patch {
   const out: Patch = {};
   for (const key of EDIT_KEYS) out[qualified(key)] = bagValue(p, key);
-  out[qualified(DRAWS_KEY)] = drawCount(p);
   return out;
-}
-
-/** The draw count the bag's edit needs, when the bag holds a different one. */
-export function rederivePatch(bag: Bag): Patch | null {
-  if (!(qualified(DRAWS_KEY) in bag) && !EDIT_KEYS.some((key) => qualified(key) in bag)) return null;
-  const draws = drawCount(readParams(bag));
-  return bag[qualified(DRAWS_KEY)] === draws ? null : { [qualified(DRAWS_KEY)]: draws };
 }
 
 export const resetPatch = (): Patch => bagPatch(DEFAULT_PARAMS);

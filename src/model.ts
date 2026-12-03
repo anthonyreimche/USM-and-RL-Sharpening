@@ -82,7 +82,7 @@ export const RANGES: Readonly<Record<NumericKey, Range>> = {
   thresholdBottomRight: { min: 0, max: 2000, step: 1 },
   thresholdTopRight: { min: 0, max: 2000, step: 1 },
   edgesRadius: { min: 0.5, max: 2.5, step: 0.1 },
-  edgesTolerance: { min: 10, max: 10000, step: 100 },
+  edgesTolerance: { min: 10, max: 10000, step: 10 },
   haloAmount: { min: 1, max: 100, step: 1 },
   deconvRadius: { min: 0.4, max: 2.5, step: 0.01 },
   deconvAmount: { min: 0, max: 100, step: 1 },
@@ -227,4 +227,43 @@ export function schedule(p: Params, scale = 1): Schedule {
  *  exceeds (every radius shrinks with the render), and 0 while idle. */
 export function drawCount(p: Params): number {
   return isActive(p) ? Math.min(schedule(p, 1).total, MAX_DRAWS) : 0;
+}
+
+/** The blend mask's blur, ipsharpen.cc's fixed sigma. */
+export const BLEND_SIGMA = 2;
+
+/** Pixels a blur reads on each side. The recursion reads its radius ahead and
+ *  again behind the far edge it corrects. */
+export function kernelReach(sigma: number, mode: BlurMode): number {
+  switch (kernelFor(sigma, mode)) {
+    case "skip":
+      return 0;
+    case "3x3":
+      return 1;
+    case "5x5":
+      return 2;
+    case "7x7":
+      return 3;
+    case "iir":
+      return 2 * iirRadius(sigma) + 1;
+  }
+}
+
+/** How far the whole schedule moves information, in source pixels on each
+ *  side: what a crop of the photo needs around the part that is shown. */
+export function reachOf(p: Params): number {
+  if (!isActive(p)) return 0;
+  let reach = 0;
+  if (p.method === "usm") {
+    const table = p.edgesOnly ? bilateralTable(p.edgesRadius) : -1;
+    if (table >= 0) reach += BILATERAL_TABLES[table].r;
+    reach += kernelReach(p.radius, "standard");
+    if (p.haloControl) reach += 2;
+  } else if (iterationDraws(p, 1) > 0) {
+    const first = kernelReach(p.deconvRadius, p.deconvDamping > 0 ? "standard" : "div");
+    reach += Math.round(p.deconvIterations) * (first + kernelReach(p.deconvRadius, "mult"));
+  }
+  if (p.contrast !== 0) reach += 1 + kernelReach(BLEND_SIGMA, "standard");
+  if (p.blurRadius >= BLUR_RADIUS_MIN) reach += kernelReach(p.blurRadius, "standard");
+  return reach;
 }

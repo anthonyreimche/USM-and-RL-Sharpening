@@ -68,7 +68,7 @@ var e = {
 	edgesTolerance: {
 		min: 10,
 		max: 1e4,
-		step: 100
+		step: 10
 	},
 	haloAmount: {
 		min: 1,
@@ -99,7 +99,7 @@ var e = {
 function s(e, t) {
 	return e < .25 ? "skip" : e < .6 ? "3x3" : t !== "standard" && e <= .84 ? "5x5" : t !== "standard" && e <= 1.15 ? "7x7" : "iir";
 }
-var c = (e) => e === "iir" ? 2 : 1, l = [
+var c = (e) => e === "iir" ? 2 : 1, l = (e) => Math.min(Math.ceil(6 * e), 18), u = [
 	{
 		sigma: .5,
 		r: 1,
@@ -676,29 +676,29 @@ var c = (e) => e === "iir" ? 2 : 1, l = [
 		]
 	}
 ];
-function u(e) {
+function d(e) {
 	if (e < .45) return -1;
 	let t = 0;
-	for (; t < l.length - 1 && e >= .55 + .1 * t;) t++;
+	for (; t < u.length - 1 && e >= .55 + .1 * t;) t++;
 	return t;
 }
-function d(e) {
-	let t = u(e);
-	return t < 0 ? 0 : Math.ceil((2 * l[t].r + 1) / 3);
+function f(e) {
+	let t = d(e);
+	return t < 0 ? 0 : Math.ceil((2 * u[t].r + 1) / 3);
 }
-var f = 1024;
-function ee(e) {
+var p = 1024;
+function m(e) {
 	return !(!e.on || e.amount < 1 || e.method === "rld" && e.deconvAmount === 0 && e.blurRadius < .25);
 }
-function te(e, t) {
+function ee(e, t) {
 	return e.blurRadius >= .25 ? c(s(e.blurRadius * t, "standard")) : 1;
 }
-function ne(e, t) {
+function h(e, t) {
 	let n = e.deconvRadius * t;
 	return n < .25 ? 0 : c(s(n, e.deconvDamping > 0 ? "standard" : "div")) + c(s(n, "mult"));
 }
-function re(e, t = 1) {
-	let n = e.method === "usm", r = n && e.edgesOnly ? d(e.edgesRadius * t) : 0, i = n ? c(s(e.radius * t, "standard")) : 0, a = +!!n, o = n ? 0 : ne(e, t), l = o > 0 ? Math.round(e.deconvIterations) : 0, u = te(e, t);
+function te(e, t = 1) {
+	let n = e.method === "usm", r = n && e.edgesOnly ? f(e.edgesRadius * t) : 0, i = n ? c(s(e.radius * t, "standard")) : 0, a = +!!n, o = n ? 0 : h(e, t), l = o > 0 ? Math.round(e.deconvIterations) : 0, u = ee(e, t);
 	return {
 		prep: 1,
 		bilateral: r,
@@ -711,12 +711,33 @@ function re(e, t = 1) {
 		total: 1 + r + i + a + l * o + 3 + u
 	};
 }
-function p(e) {
-	return ee(e) ? Math.min(re(e, 1).total, f) : 0;
+function ne(e) {
+	return m(e) ? Math.min(te(e, 1).total, p) : 0;
+}
+function g(e, t) {
+	switch (s(e, t)) {
+		case "skip": return 0;
+		case "3x3": return 1;
+		case "5x5": return 2;
+		case "7x7": return 3;
+		case "iir": return 2 * l(e) + 1;
+	}
+}
+function re(e) {
+	if (!m(e)) return 0;
+	let t = 0;
+	if (e.method === "usm") {
+		let n = e.edgesOnly ? d(e.edgesRadius) : -1;
+		n >= 0 && (t += u[n].r), t += g(e.radius, "standard"), e.haloControl && (t += 2);
+	} else if (h(e, 1) > 0) {
+		let n = g(e.deconvRadius, e.deconvDamping > 0 ? "standard" : "div");
+		t += Math.round(e.deconvIterations) * (n + g(e.deconvRadius, "mult"));
+	}
+	return e.contrast !== 0 && (t += 1 + g(2, "standard")), e.blurRadius >= .25 && (t += g(e.blurRadius, "standard")), t;
 }
 //#endregion
 //#region src/params.ts
-var m = "usm-rl-sharpening", h = `${m}.sharpen`, g = [
+var _ = "usm-rl-sharpening", v = `${_}.sharpen`, y = [
 	"on",
 	"contrast",
 	"blurRadius",
@@ -736,7 +757,7 @@ var m = "usm-rl-sharpening", h = `${m}.sharpen`, g = [
 	"deconvAmount",
 	"deconvDamping",
 	"deconvIterations"
-], _ = "draws", v = {
+], b = "draws", x = "reach", S = {
 	on: "Enabled",
 	method: "Method",
 	contrast: "Contrast threshold",
@@ -757,6 +778,7 @@ var m = "usm-rl-sharpening", h = `${m}.sharpen`, g = [
 	deconvDamping: "Deconvolution damping",
 	deconvIterations: "Deconvolution iterations"
 }, ie = {
+	edgesRadius: "Edge radius",
 	deconvRadius: "Radius",
 	deconvAmount: "Amount",
 	deconvDamping: "Damping",
@@ -765,7 +787,7 @@ var m = "usm-rl-sharpening", h = `${m}.sharpen`, g = [
 	"on",
 	"edgesOnly",
 	"haloControl"
-], y = (e) => ae.includes(e), oe = /* @__PURE__ */ new Set([
+], C = (e) => ae.includes(e), oe = /* @__PURE__ */ new Set([
 	"amount",
 	"thresholdBottomLeft",
 	"thresholdTopLeft",
@@ -776,66 +798,62 @@ var m = "usm-rl-sharpening", h = `${m}.sharpen`, g = [
 	"deconvAmount",
 	"deconvDamping",
 	"deconvIterations"
-]), b = (e) => `${h}.${e}`, se = (e) => typeof e == "number" && Number.isFinite(e);
+]), w = (e) => `${v}.${e}`, se = (e) => typeof e == "number" && Number.isFinite(e);
 function ce(e, n) {
 	let { min: r, max: i } = t[e], a = Math.min(Math.max(n, r), i);
 	return oe.has(e) ? Math.round(a) : a;
 }
-function x(t) {
+function T(t) {
 	let n = { ...e };
-	for (let e of g) {
-		let r = t[b(e)];
-		if (y(e) && typeof r == "boolean") n[e] = r;
-		else if (se(r)) e === "method" ? n.method = r >= .5 ? "rld" : "usm" : n[e] = y(e) ? r >= .5 : ce(e, r);
+	for (let e of y) {
+		let r = t(e);
+		if (C(e) && typeof r == "boolean") n[e] = r;
+		else if (se(r)) e === "method" ? n.method = r >= .5 ? "rld" : "usm" : n[e] = C(e) ? r >= .5 : ce(e, r);
 		else continue;
 	}
 	return n;
 }
-function S(e, t) {
-	return t === "method" ? +(e.method === "rld") : (y(t), e[t]);
+var E = (e) => T((t) => e[w(t)]), le = (e) => T((t) => e[t]);
+function D(e, t) {
+	return t === "method" ? +(e.method === "rld") : (C(t), e[t]);
 }
-function le(e) {
+function ue(e) {
 	let t = {};
-	for (let n of g) t[b(n)] = S(e, n);
-	return t[b(_)] = p(e), t;
+	for (let n of y) t[w(n)] = D(e, n);
+	return t;
 }
-function C(e) {
-	if (!(b("draws") in e) && !g.some((t) => b(t) in e)) return null;
-	let t = p(x(e));
-	return e[b("draws")] === t ? null : { [b(_)]: t };
-}
-var ue = () => le(e), w, T;
-function de(e) {
-	T = e, w = e.react;
+var de = () => ue(e), O, k;
+function fe(e) {
+	k = e, O = e.react;
 }
 //#endregion
 //#region src/Panel.tsx
-var E = "USM & RL Sharpening", fe = [{
+var A = "USM and RL Sharpening", pe = [{
 	value: "usm",
 	label: "Unsharp mask"
 }, {
 	value: "rld",
 	label: "RL deconvolution"
-}], D = [
+}], j = [
 	"thresholdBottomLeft",
 	"thresholdTopLeft",
 	"thresholdTopRight",
 	"thresholdBottomRight"
 ];
-function pe(e, n, r) {
-	let i = D.indexOf(n);
+function me(e, n, r) {
+	let i = j.indexOf(n);
 	if (i < 0) return r;
-	let a = i > 0 ? e[D[i - 1]] : t[n].min, o = i < D.length - 1 ? e[D[i + 1]] : t[n].max;
+	let a = i > 0 ? e[j[i - 1]] : t[n].min, o = i < j.length - 1 ? e[j[i + 1]] : t[n].max;
 	return Math.min(Math.max(r, a), o);
 }
-function O() {
-	let { Slider: n } = T.components, { Section: r, SegmentedControl: i, Stack: a, Toggle: o } = T.ui, s = T.develop.useParamScope(), c = x(s.getParams()), l = (e, t) => {
+function M() {
+	let { Slider: n } = k.components, { Section: r, SegmentedControl: i, Stack: a, Toggle: o } = k.ui, s = k.develop.useParamScope(), c = E(s.getParams()), l = (e, t) => {
 		let n = {};
-		for (let r of t) n[b(r)] = S(e, r);
-		n[b(_)] = p(e), s.setParams(n);
+		for (let r of t) n[w(r)] = D(e, r);
+		s.setParams(n);
 	}, u = (r) => {
-		let i = t[r], a = ie[r] ?? v[r];
-		return /* @__PURE__ */ w.createElement(n, {
+		let i = t[r], a = ie[r] ?? S[r];
+		return /* @__PURE__ */ O.createElement(n, {
 			key: r,
 			label: a,
 			value: c[r],
@@ -844,42 +862,44 @@ function O() {
 			step: i.step,
 			defaultValue: e[r],
 			onChange: (e) => {
-				let t = x(s.getParams()), n = Math.min(Math.max(e, i.min), i.max);
+				let t = E(s.getParams()), n = Math.min(Math.max(e, i.min), i.max);
 				l({
 					...t,
-					[r]: pe(t, r, n)
+					[r]: me(t, r, n)
 				}, [r]);
 			},
-			onCommit: () => s.commit(`${E}: ${v[r].toLowerCase()}`)
+			onCommit: () => s.commit(`${A}: ${S[r].toLowerCase()}`)
 		});
-	}, d = (e) => /* @__PURE__ */ w.createElement(o, {
+	}, d = (e) => /* @__PURE__ */ O.createElement(o, {
 		checked: c[e],
-		label: v[e],
+		label: S[e],
 		onChange: (t) => {
 			l({
-				...x(s.getParams()),
+				...E(s.getParams()),
 				[e]: t
-			}, [e]), s.commit(`${E}: ${v[e].toLowerCase()} ${t ? "on" : "off"}`);
+			}, [e]);
+			let n = t ? "on" : "off";
+			s.commit(e === "on" ? `${A} ${n}` : `${A}: ${S[e].toLowerCase()} ${n}`);
 		}
 	}), f = c.method === "usm";
-	return /* @__PURE__ */ w.createElement(a, {
+	return /* @__PURE__ */ O.createElement(a, {
 		gap: 6,
-		style: { padding: 8 }
-	}, d("on"), u("contrast"), u("blurRadius"), /* @__PURE__ */ w.createElement(i, {
+		style: s.maskId === null ? { padding: 12 } : void 0
+	}, /* @__PURE__ */ O.createElement(a, { gap: 2 }, d("on"), u("contrast"), u("blurRadius")), /* @__PURE__ */ O.createElement(i, {
 		size: "sm",
 		value: c.method,
-		options: fe,
+		options: pe,
 		onChange: (e) => {
 			l({
-				...x(s.getParams()),
+				...E(s.getParams()),
 				method: e === "rld" ? "rld" : "usm"
-			}, ["method"]), s.commit(`${E}: ${v.method.toLowerCase()}`);
+			}, ["method"]), s.commit(`${A}: ${S.method.toLowerCase()}`);
 		}
-	}), f ? /* @__PURE__ */ w.createElement(w.Fragment, null, u("radius"), /* @__PURE__ */ w.createElement(r, { title: "Threshold" }, D.map((e) => u(e))), u("amount"), d("edgesOnly"), c.edgesOnly ? /* @__PURE__ */ w.createElement(w.Fragment, null, u("edgesRadius"), u("edgesTolerance")) : null, d("haloControl"), c.haloControl ? u("haloAmount") : null) : /* @__PURE__ */ w.createElement(w.Fragment, null, u("deconvRadius"), u("deconvAmount"), u("deconvDamping"), u("deconvIterations")));
+	}), f ? /* @__PURE__ */ O.createElement(O.Fragment, null, /* @__PURE__ */ O.createElement(a, { gap: 2 }, u("radius")), /* @__PURE__ */ O.createElement(r, { title: "Threshold" }, /* @__PURE__ */ O.createElement(a, { gap: 2 }, j.map((e) => u(e)))), /* @__PURE__ */ O.createElement(a, { gap: 2 }, u("amount")), /* @__PURE__ */ O.createElement(a, { gap: 2 }, d("edgesOnly"), c.edgesOnly ? /* @__PURE__ */ O.createElement(O.Fragment, null, u("edgesRadius"), u("edgesTolerance")) : null), /* @__PURE__ */ O.createElement(a, { gap: 2 }, d("haloControl"), c.haloControl ? u("haloAmount") : null)) : /* @__PURE__ */ O.createElement(a, { gap: 2 }, u("deconvRadius"), u("deconvAmount"), u("deconvDamping"), u("deconvIterations")));
 }
 //#endregion
 //#region src/glsl.ts
-function me(e) {
+function he(e) {
 	let t = e.toPrecision(10);
 	if (/e/i.test(t)) {
 		let [e, n] = t.split(/e/i);
@@ -887,7 +907,7 @@ function me(e) {
 	}
 	return t.includes(".") ? t.replace(/0+$/, "").replace(/\.$/, ".0") : `${t}.0`;
 }
-var k = me, A = [
+var N = he, P = [
 	[
 		.4360747,
 		.3850649,
@@ -904,7 +924,7 @@ var k = me, A = [
 		.7141733
 	]
 ];
-function he(e) {
+function ge(e) {
 	let [t, n, r] = e, i = t[0] * (n[1] * r[2] - n[2] * r[1]) - t[1] * (n[0] * r[2] - n[2] * r[0]) + t[2] * (n[0] * r[1] - n[1] * r[0]);
 	return [
 		[
@@ -924,7 +944,7 @@ function he(e) {
 		]
 	];
 }
-var j = (e) => `mat3(${[
+var F = (e) => `mat3(${[
 	0,
 	1,
 	2
@@ -932,33 +952,33 @@ var j = (e) => `mat3(${[
 	0,
 	1,
 	2
-].map((n) => k(e[n][t]))).join(", ")})`, M = 24389 / 27, N = 216 / 24389, P = .9642, F = .8249, ge = `
+].map((n) => N(e[n][t]))).join(", ")})`, I = 24389 / 27, L = 216 / 24389, R = .9642, _e = .8249, ve = `
 float shCbrt(float v) {
   float r = exp2(log2(v) / 3.0);
   return r - (r * r * r - v) / (3.0 * r * r);
 }
 float shLuminance(vec3 rgb) {
-  float y = dot(vec3(${A[1].map(k).join(", ")}), rgb);
-  return y > ${k(N)} ? 1.16 * shCbrt(y) - 0.16 : ${k(M / 100)} * y;
+  float y = dot(vec3(${P[1].map(N).join(", ")}), rgb);
+  return y > ${N(L)} ? 1.16 * shCbrt(y) - 0.16 : ${N(I / 100)} * y;
 }
-`, _e = `
+`, ye = `
 float shLabF(float t) {
-  if (t > ${k(N)}) {
+  if (t > ${N(L)}) {
     float r = exp2(log2(t) / 3.0);
     return r - (r * r * r - t) / (3.0 * r * r);
   }
-  return (${k(M)} * t + 16.0) / 116.0;
+  return (${N(I)} * t + 16.0) / 116.0;
 }
 float shLabFInv(float f) {
-  return f > ${k(6 / 29)} ? f * f * f : (116.0 * f - 16.0) / ${k(M)};
+  return f > ${N(6 / 29)} ? f * f * f : (116.0 * f - 16.0) / ${N(I)};
 }
 vec3 shShiftLightness(vec3 rgb, float dL) {
-  vec3 xyz = ${j(A)} * rgb / vec3(${k(P)}, 1.0, ${k(F)});
-  float shift = dL * ${k(100 / 116)};
+  vec3 xyz = ${F(P)} * rgb / vec3(${N(R)}, 1.0, ${N(_e)});
+  float shift = dL * ${N(100 / 116)};
   vec3 moved = vec3(shLabFInv(shLabF(xyz.x) + shift), shLabFInv(shLabF(xyz.y) + shift), shLabFInv(shLabF(xyz.z) + shift));
-  return ${j(he(A))} * (moved * vec3(${k(P)}, 1.0, ${k(F)}));
+  return ${F(ge(P))} * (moved * vec3(${N(R)}, 1.0, ${N(_e)}));
 }
-`, ve = "\nif (draws > 0) {\n  float shDL = stageResult.x;\n  if (shDL != 0.0) c.rgb = shShiftLightness(c.rgb, shDL);\n}\n", I = {
+`, be = "\nif (draws > 0) {\n  float shDL = stageResult.x;\n  if (shDL != 0.0) c.rgb = shShiftLightness(c.rgb, shDL);\n}\n", z = {
 	zero: 0,
 	prep: 1,
 	bilateral: 2,
@@ -969,7 +989,7 @@ vec3 shShiftLightness(vec3 rgb, float dL) {
 	blend: 7,
 	final: 8,
 	copy: 9
-}, L = 0, R = 1, z = 2, B = 3, ye = 4, V = {
+}, B = 0, V = 1, H = 2, U = 3, xe = 4, W = {
 	luminance: 0,
 	base: 2,
 	baseBlurred: 3,
@@ -979,22 +999,22 @@ vec3 shShiftLightness(vec3 rgb, float dL) {
 	blend: 7,
 	observed: 8,
 	finalBlurred: 9
-}, H = {
+}, G = {
 	none: 0,
 	gauss3x3: 1,
 	disc5: 2,
 	disc7: 3,
 	row: 4,
 	column: 5
-}, U = 18, W = 5, be = {
+}, K = 18, q = 5, Se = {
 	r: 2,
 	limit: Math.floor(2.52 ** 2)
-}, xe = {
+}, Ce = {
 	r: 3,
 	limit: Math.floor((3 * 1.15) ** 2)
 };
-function G(e, { r: t, limit: n }, r) {
-	let i = Array.from({ length: 2 * t + 1 }, (e, n) => n - t), a = Array.from({ length: t + 1 }, (e, t) => `  float c${t} = exp(${k(t * t)} / temp);`), o = (e) => i.map((t) => e(t).join("\n")).join("\n");
+function J(e, { r: t, limit: n }, r) {
+	let i = Array.from({ length: 2 * t + 1 }, (e, n) => n - t), a = Array.from({ length: t + 1 }, (e, t) => `  float c${t} = exp(${N(t * t)} / temp);`), o = (e) => i.map((t) => e(t).join("\n")).join("\n");
 	return `
 vec2 ${e}(ivec2 q, float sigma, int what) {
   float temp = -2.0 * sigma * sigma;
@@ -1025,7 +1045,7 @@ ${o((e) => [
   return vec2(acc, weights);
 }`;
 }
-function Se() {
+function we() {
 	let e = (e, t) => `n${e}${t}`, t = [];
 	for (let n = 0; n < 5; n++) for (let r = 0; r < 5; r++) t.push(`  float ${e(n, r)} = shBase(shAt(q + ivec2(${r - 2}, ${n - 2})));`);
 	let n = [
@@ -1075,46 +1095,46 @@ ${n.join("\n")}
   return vec4(c.xy, change, 0.0);
 }`;
 }
-var K = 6, q = 63;
-function Ce(e, t, n) {
-	let { r, a: i } = l[e];
+var Y = 6, X = 63;
+function Te(e, t, n) {
+	let { r, a: i } = u[e];
 	if (t > r || n > r) return 0;
 	let a = i[(r - t) * (r + 1) + r - n];
-	if (!Number.isInteger(a) || a < 0 || a > q) throw Error(`bilateral weight ${a} does not pack`);
+	if (!Number.isInteger(a) || a < 0 || a > X) throw Error(`bilateral weight ${a} does not pack`);
 	return a;
 }
-function J(e, t) {
+function Z(e, t) {
 	let n = (n) => [
 		0,
 		1,
 		2
-	].reduce((r, i) => r | Ce(e, t, n + i) << K * i, 0);
+	].reduce((r, i) => r | Te(e, t, n + i) << Y * i, 0);
 	return `ivec2(${n(0)}, ${n(3)})`;
 }
-function we() {
-	let e = l.map((e) => e.r);
+function Ee() {
+	let e = u.map((e) => e.r);
 	return `
 int shBilRadius(int t) { return ${e.flatMap((t, n) => n > 0 && t !== e[n - 1] ? [n] : []).map((t) => `t < ${t} ? ${e[t - 1]} : `).join("") + `${e[e.length - 1]}`}; }
 ivec2 shBilWeights(int t, int ady) {
-${l.map(({ r: e }, t) => `  if (t == ${t}) return ${Array.from({ length: e }, (e, n) => `ady == ${n} ? ${J(t, n)} : `).join("")}${J(t, e)};`).join("\n")}
+${u.map(({ r: e }, t) => `  if (t == ${t}) return ${Array.from({ length: e }, (e, n) => `ady == ${n} ? ${Z(t, n)} : `).join("")}${Z(t, e)};`).join("\n")}
   return ivec2(0);
 }
 float shBilWeight(ivec2 row, int adx) {
   int bits = adx < 3 ? row.x : row.y;
-  return float((bits >> (${K} * (adx < 3 ? adx : adx - 3))) & ${q});
+  return float((bits >> (${Y} * (adx < 3 ? adx : adx - 3))) & ${X});
 }`;
 }
-var Te = `
+var De = `
 // Every int below is highp: the programs' ints are mediump, 16 bits on a driver
 // that honours it (Mesa), and the packed bilateral weights take 18.
 precision highp int;
-${ge}
-const int SH_K_SKIP = ${L};
-const int SH_K_3X3 = ${R};
-const int SH_K_5X5 = ${z};
-const int SH_K_7X7 = ${B};
-const int SH_K_IIR = ${ye};
-${we()}
+${ve}
+const int SH_K_SKIP = ${B};
+const int SH_K_3X3 = ${V};
+const int SH_K_5X5 = ${H};
+const int SH_K_7X7 = ${U};
+const int SH_K_IIR = ${xe};
+${Ee()}
 
 ivec2 shSize() { return ivec2(floor(1.0 / uTexel + 0.5)); }
 // The render's size over the source's: radii in source pixels, as
@@ -1128,17 +1148,17 @@ float shScale() {
 vec4 shAt(ivec2 t) { return fetchPrev4(clamp(t, ivec2(0), shSize() - 1)); }
 
 int shKernel(float sigma, int mode) {
-  if (sigma < ${k(n)}) return SH_K_SKIP;
-  if (sigma < ${k(r)}) return SH_K_3X3;
-  if (mode != 0 && sigma <= ${k(i)}) return SH_K_5X5;
-  if (mode != 0 && sigma <= ${k(a)}) return SH_K_7X7;
+  if (sigma < ${N(n)}) return SH_K_SKIP;
+  if (sigma < ${N(r)}) return SH_K_3X3;
+  if (mode != 0 && sigma <= ${N(i)}) return SH_K_5X5;
+  if (mode != 0 && sigma <= ${N(a)}) return SH_K_7X7;
   return SH_K_IIR;
 }
 int shKernelDraws(int k) { return k == SH_K_IIR ? 2 : 1; }
 int shBilateralTable(float sigma) {
   if (sigma < 0.45) return -1;
   int k = 0;
-  for (int i = 0; i < ${l.length - 1}; i++) {
+  for (int i = 0; i < ${u.length - 1}; i++) {
     if (sigma >= 0.55 + 0.1 * float(i)) k = i + 1;
   }
   return k;
@@ -1163,37 +1183,37 @@ void shSchedule(out int kind, out int sub, out int total) {
   float sd = shDeconvSigma();
   int nA = shKernelDraws(shKernel(sd, shDamped() ? 0 : 2));
   int nB = shKernelDraws(shKernel(sd, 1));
-  int per = usm || sd < ${k(n)} ? 0 : nA + nB;
-  int fin = blurRadius >= ${k(o)} ? shKernelDraws(shKernel(blurRadius * s, 0)) : 1;
+  int per = usm || sd < ${N(n)} ? 0 : nA + nB;
+  int fin = blurRadius >= ${N(o)} ? shKernelDraws(shKernel(blurRadius * s, 0)) : 1;
   int fixedDraws = 1 + bil + blur + apply + 3 + fin;
   int iters = per > 0 ? min(int(deconvIterations + 0.5), max(uPassCount - fixedDraws, 0) / per) : 0;
   total = fixedDraws + iters * per;
   sub = 0;
   int i = uPassIndex;
   if (size.x < 8 || size.y < 8 || total > uPassCount) {
-    kind = i == 0 ? ${I.zero} : ${I.copy};
+    kind = i == 0 ? ${z.zero} : ${z.copy};
     total = 1;
     return;
   }
-  if (i == 0) { kind = ${I.prep}; return; }
+  if (i == 0) { kind = ${z.prep}; return; }
   i -= 1;
-  if (i < bil) { kind = ${I.bilateral}; sub = i; return; }
+  if (i < bil) { kind = ${z.bilateral}; sub = i; return; }
   i -= bil;
-  if (i < blur) { kind = ${I.blur}; sub = i; return; }
+  if (i < blur) { kind = ${z.blur}; sub = i; return; }
   i -= blur;
-  if (i < apply) { kind = ${I.apply}; return; }
+  if (i < apply) { kind = ${z.apply}; return; }
   i -= apply;
   if (i < iters * per) {
     int k = i - (i / per) * per;
-    kind = k < nA ? ${I.divide} : ${I.multiply};
+    kind = k < nA ? ${z.divide} : ${z.multiply};
     sub = k < nA ? k : k - nA;
     return;
   }
   i -= iters * per;
-  if (i < 3) { kind = ${I.blend}; sub = i; return; }
+  if (i < 3) { kind = ${z.blend}; sub = i; return; }
   i -= 3;
-  if (i < fin) { kind = ${I.final}; sub = i; return; }
-  kind = ${I.copy};
+  if (i < fin) { kind = ${z.final}; sub = i; return; }
+  kind = ${z.copy};
 }
 
 // Every draw of the schedule writes the whole frame; of the copies past it,
@@ -1201,7 +1221,7 @@ void shSchedule(out int kind, out int sub, out int total) {
 ivec4 shRegion() {
   int kind, sub, total;
   shSchedule(kind, sub, total);
-  if (kind == ${I.copy} && uPassIndex > total) return ivec4(0);
+  if (kind == ${z.copy} && uPassIndex > total) return ivec4(0);
   return ivec4(0, 0, shSize());
 }
 
@@ -1218,14 +1238,14 @@ float shObserved(vec4 t) { return max(t.x + t.y, 0.0); }
 void shLine(int what, out vec4 a, out vec2 b) {
   a = vec4(0.0);
   b = vec2(0.0);
-  if (what == ${V.luminance}) a = vec4(1.0, 0.0, 0.0, 0.0);
-  else if (what == ${V.base}) a = vec4(1.0, 0.0, 1.0, 0.0);
-  else if (what == ${V.baseBlurred}) a = vec4(1.0, 0.0, 1.0, 1.0);
-  else if (what == ${V.estimate}) a = vec4(0.0, 1.0, 1.0, 0.0);
-  else if (what == ${V.estimateBlurred}) a = vec4(0.0, 1.0, 1.0, 1.0);
-  else if (what == ${V.ratio}) a = vec4(0.0, 0.0, 0.0, 1.0);
-  else if (what == ${V.blend}) { a = vec4(0.0, 0.0, 0.0, 1.0); b = vec2(1.0, 0.0); }
-  else if (what == ${V.observed}) a = vec4(0.0, 1.0, 0.0, 0.0);
+  if (what == ${W.luminance}) a = vec4(1.0, 0.0, 0.0, 0.0);
+  else if (what == ${W.base}) a = vec4(1.0, 0.0, 1.0, 0.0);
+  else if (what == ${W.baseBlurred}) a = vec4(1.0, 0.0, 1.0, 1.0);
+  else if (what == ${W.estimate}) a = vec4(0.0, 1.0, 1.0, 0.0);
+  else if (what == ${W.estimateBlurred}) a = vec4(0.0, 1.0, 1.0, 1.0);
+  else if (what == ${W.ratio}) a = vec4(0.0, 0.0, 0.0, 1.0);
+  else if (what == ${W.blend}) { a = vec4(0.0, 0.0, 0.0, 1.0); b = vec2(1.0, 0.0); }
+  else if (what == ${W.observed}) a = vec4(0.0, 1.0, 0.0, 0.0);
   else if (shUsm()) a = vec4(1.0, 0.0, 0.0, 0.0);
   else b = vec2(0.0, 1.0);
 }
@@ -1256,7 +1276,7 @@ void shYvV(float sigma, out float B, out float b1, out float b2, out float b3, o
 float shRecursion(ivec2 q, ivec2 e, int n, int j, float sigma, int what) {
   float B, b1, b2, b3, rho;
   shYvV(sigma, B, b1, b2, b3, rho);
-  int reach = min(int(ceil(${k(6)} * sigma)), ${U});
+  int reach = min(int(ceil(${N(6)} * sigma)), ${K});
   float r1 = (b1 + b2 * b3) / (1.0 - b2 - b3 * (b1 + b3));
   float r2 = b2 + (b1 + b3) * r1;
   float r3 = b3 + b2 * r1 + b1 * r2;
@@ -1270,7 +1290,7 @@ float shRecursion(ivec2 q, ivec2 e, int n, int j, float sigma, int what) {
   float h2 = r3;
   float norm = 1.0;
   float acc = 0.0;
-  for (int k = 1; k <= ${U}; k++) {
+  for (int k = 1; k <= ${K}; k++) {
     if (k > reach) break;
     norm += 2.0 * h0;
     acc += h0 * ((shRead(shAtIn(q - e * k, last), la, lb) - own) + (shRead(shAtIn(q + e * k, last), la, lb) - own));
@@ -1295,7 +1315,7 @@ float shRecursion(ivec2 q, ivec2 e, int n, int j, float sigma, int what) {
     h0 = r1;
     h1 = r2;
     h2 = r3;
-    for (int s = 1; s <= ${U}; s++) {
+    for (int s = 1; s <= ${K}; s++) {
       if (s > reach) break;
       float v = shRead(shAtIn(q + e * (d - s), last), la, lb) - own;
       y0 += h0 * v;
@@ -1312,7 +1332,7 @@ float shRecursion(ivec2 q, ivec2 e, int n, int j, float sigma, int what) {
     float c0 = (rho - 1.0) * ((y0 + edge * (norm - tail0)) / norm - edge);
     float c1 = (rho - 1.0) * ((y1 + edge * (norm - tail1)) / norm - edge);
     float c2 = (rho - 1.0) * ((y2 + edge * (norm - tail2)) / norm - edge);
-    for (int t = 0; t < ${U}; t++) {
+    for (int t = 0; t < ${K}; t++) {
       if (t >= d) break;
       float next = b1 * c0 + b2 * c1 + b3 * c2;
       c2 = c1;
@@ -1353,8 +1373,8 @@ float shGauss3x3(ivec2 q, float sigma, int what) {
     + c1 * (shRead(shAtIn(q + ivec2(0, 1), last), la, lb) - own) + c2 * (shRead(shAtIn(q + ivec2(1, 1), last), la, lb) - own);
   return acc / sum;
 }
-${G("shDisc5", be, !1)}
-${G("shDisc7", xe, !0)}
+${J("shDisc5", Se, !1)}
+${J("shDisc7", Ce, !0)}
 
 // Threshold<int>::multiply, double, not starting at one: x in L units.
 float shThreshold(float x, float yMax) {
@@ -1392,7 +1412,7 @@ vec4 shBilateral(ivec2 q, vec4 c, int chunk) {
     int dy = -r + 3 * chunk + k;
     if (dy > r) break;
     ivec2 weightsRow = shBilWeights(t, abs(dy));
-    for (int dx = -${W}; dx <= ${W}; dx++) {
+    for (int dx = -${q}; dx <= ${q}; dx++) {
       if (abs(dx) > r) continue;
       float w = shBilWeight(weightsRow, abs(dx));
       if (w == 0.0) continue;
@@ -1417,7 +1437,7 @@ vec4 shBlurV(vec4 c, float f) { return vec4(c.xyz, c.w + f); }
 // The unsharp mask's change, unblended, in z: the threshold's share of
 // amount times base - blur.
 vec4 shApplyPlain(vec4 c) { return vec4(c.xy, shDelta(-c.w), 0.0); }
-${Se()}
+${we()}
 
 // dcdamping on the blurred estimate I against the observed O: the ratio less 1.
 float shDamp(float I, float O) {
@@ -1444,7 +1464,7 @@ bool shInside(ivec2 q, int r) {
 vec4 shDivideDisc(vec4 c, vec2 disc) {
   float O = shObserved(c);
   float val = (O + c.z) * disc.y + disc.x;
-  float guard = ${k(1e-5 / 32768)};
+  float guard = ${N(1e-5 / 32768)};
   return vec4(c.xyz, val >= guard ? (O - val) / val : O / guard - 1.0);
 }
 
@@ -1480,7 +1500,7 @@ vec4 shBlendGradient(ivec2 q, vec4 c) {
   float gy1 = shL(shAt(p + ivec2(0, 1))) - shL(shAt(p - ivec2(0, 1)));
   float gx2 = shL(shAt(p + ivec2(2, 0))) - shL(shAt(p - ivec2(2, 0)));
   float gy2 = shL(shAt(p + ivec2(0, 2))) - shL(shAt(p - ivec2(0, 2)));
-  float g = sqrt(gx1 * gx1 + gy1 * gy1 + gx2 * gx2 + gy2 * gy2) * ${k(2048 / 327.68)};
+  float g = sqrt(gx1 * gx1 + gy1 * gy1 + gx2 * gx2 + gy2 * gy2) * ${N(2048 / 327.68)};
   float x = -16.0 + (16.0 / (contrast / 100.0)) * g;
   return shWithBlend(c, 0.5 * (1.0 + x / sqrt(1.0 + x * x)));
 }
@@ -1492,9 +1512,9 @@ vec4 shBlendBlur(vec4 c, float f) { return contrast == 0.0 ? c : shWithBlend(c, 
 // intp(blend, result, intp(blend, L, blur)), all as changes from L: \`toBlur\`
 // is the blur less its source (L, or the observed L), and \`lum\` only places
 // the clamps at 0.
-bool shBlurRadiusOn() { return blurRadius >= ${k(o)}; }
+bool shBlurRadiusOn() { return blurRadius >= ${N(o)}; }
 float shFinalSigma() { return blurRadius * shScale(); }
-int shFinalLine() { return shUsm() ? ${V.luminance} : ${V.observed}; }
+int shFinalLine() { return shUsm() ? ${W.luminance} : ${W.observed}; }
 // max(v + d, 0) - v.
 float shAbove(float v, float d) { return v + d >= 0.0 ? d : -v; }
 vec4 shResult(vec4 c, float lum, float toBlur, bool mixBlur) {
@@ -1523,10 +1543,10 @@ vec4 shFinalV(vec4 c, float f) { return shResult(c, c.x, c.y + f, true); }
 // The kernel this draw's step blurs with.
 int shStepKernel(int kind) {
   float s = shScale();
-  if (kind == ${I.blur}) return shKernel(radius * s, 0);
-  if (kind == ${I.divide}) return shKernel(shDeconvSigma(), shDamped() ? 0 : 2);
-  if (kind == ${I.multiply}) return shKernel(shDeconvSigma(), 1);
-  if (kind == ${I.final}) return shBlurRadiusOn() ? shKernel(blurRadius * s, 0) : SH_K_SKIP;
+  if (kind == ${z.blur}) return shKernel(radius * s, 0);
+  if (kind == ${z.divide}) return shKernel(shDeconvSigma(), shDamped() ? 0 : 2);
+  if (kind == ${z.multiply}) return shKernel(shDeconvSigma(), 1);
+  if (kind == ${z.final}) return shBlurRadiusOn() ? shKernel(blurRadius * s, 0) : SH_K_SKIP;
   return SH_K_SKIP;
 }
 
@@ -1534,36 +1554,36 @@ int shStepKernel(int kind) {
 // filters (LINE). Each blur has one call site in the pass, so the compiler
 // inlines each once.
 void shFilterOf(int kind, int kernel, int sub, out int blurKind, out float sigma, out int what) {
-  blurKind = ${H.none};
+  blurKind = ${G.none};
   sigma = 1.0;
-  what = ${V.luminance};
+  what = ${W.luminance};
   bool iir = kernel == SH_K_IIR;
-  int halfOf = sub == 1 ? ${H.column} : ${H.row};
-  if (kind == ${I.blur}) {
+  int halfOf = sub == 1 ? ${G.column} : ${G.row};
+  if (kind == ${z.blur}) {
     sigma = shBlurSigma();
-    blurKind = kernel == SH_K_3X3 ? ${H.gauss3x3} : iir ? halfOf : ${H.none};
-    what = iir && sub == 1 ? ${V.baseBlurred} : ${V.base};
-  } else if (kind == ${I.divide} || kind == ${I.multiply}) {
+    blurKind = kernel == SH_K_3X3 ? ${G.gauss3x3} : iir ? halfOf : ${G.none};
+    what = iir && sub == 1 ? ${W.baseBlurred} : ${W.base};
+  } else if (kind == ${z.divide} || kind == ${z.multiply}) {
     sigma = shDeconvSigma();
-    blurKind = kernel == SH_K_3X3 ? ${H.gauss3x3} : kernel == SH_K_5X5 ? ${H.disc5} : kernel == SH_K_7X7 ? ${H.disc7} : halfOf;
-    what = kind == ${I.multiply} ? ${V.ratio} : iir && sub == 1 ? ${V.estimateBlurred} : ${V.estimate};
-  } else if (kind == ${I.blend} && sub > 0 && contrast != 0.0) {
+    blurKind = kernel == SH_K_3X3 ? ${G.gauss3x3} : kernel == SH_K_5X5 ? ${G.disc5} : kernel == SH_K_7X7 ? ${G.disc7} : halfOf;
+    what = kind == ${z.multiply} ? ${W.ratio} : iir && sub == 1 ? ${W.estimateBlurred} : ${W.estimate};
+  } else if (kind == ${z.blend} && sub > 0 && contrast != 0.0) {
     sigma = 2.0;
-    blurKind = sub == 2 ? ${H.column} : ${H.row};
-    what = ${V.blend};
-  } else if (kind == ${I.final}) {
+    blurKind = sub == 2 ? ${G.column} : ${G.row};
+    what = ${W.blend};
+  } else if (kind == ${z.final}) {
     sigma = shFinalSigma();
-    blurKind = kernel == SH_K_3X3 ? ${H.gauss3x3} : iir ? halfOf : ${H.none};
-    what = iir && sub == 1 ? ${V.finalBlurred} : shFinalLine();
+    blurKind = kernel == SH_K_3X3 ? ${G.gauss3x3} : iir ? halfOf : ${G.none};
+    what = iir && sub == 1 ? ${W.finalBlurred} : shFinalLine();
   }
 }
-`, Ee = "return shRegion();", De = {
+`, Oe = "return shRegion();", ke = {
 	gauss3x3: "f = shGauss3x3(q, sigma, what);",
 	row: "f = shRecursionH(q, sigma, what);",
 	column: "f = shRecursionV(q, sigma, what);",
 	disc5: "d = shDisc5(q, sigma, what);",
 	disc7: "d = shDisc7(q, sigma, what);"
-}, Y = {
+}, Q = {
 	prep: "c = shPrep(c);",
 	bilateral: "c = shBilateral(q, c, sub);",
 	blurSkip: "c = shBlurSkip(c);",
@@ -1586,7 +1606,7 @@ void shFilterOf(int kind, int kernel, int sub, out int blurKind, out float sigma
 	final3x3: "c = shFinal3x3(c, f);",
 	finalH: "c = shFinalH(c, f);",
 	finalV: "c = shFinalV(c, f);"
-}, X = De, Oe = `
+}, $ = ke, Ae = `
 ivec2 q = ivec2(gl_FragCoord.xy);
 int kind, sub, total;
 shSchedule(kind, sub, total);
@@ -1598,134 +1618,141 @@ int what;
 shFilterOf(kind, kernel, sub, blurKind, sigma, what);
 float f = 0.0;
 vec2 d = vec2(0.0);
-if (blurKind == ${H.gauss3x3}) ${X.gauss3x3}
-else if (blurKind == ${H.row}) ${X.row}
-else if (blurKind == ${H.column}) ${X.column}
-else if (blurKind == ${H.disc5}) ${X.disc5}
-else if (blurKind == ${H.disc7}) ${X.disc7}
-if (kind == ${I.zero}) {
+if (blurKind == ${G.gauss3x3}) ${$.gauss3x3}
+else if (blurKind == ${G.row}) ${$.row}
+else if (blurKind == ${G.column}) ${$.column}
+else if (blurKind == ${G.disc5}) ${$.disc5}
+else if (blurKind == ${G.disc7}) ${$.disc7}
+if (kind == ${z.zero}) {
   c = vec4(0.0);
-} else if (kind == ${I.prep}) {
-  ${Y.prep}
-} else if (kind == ${I.bilateral}) {
-  ${Y.bilateral}
-} else if (kind == ${I.blur}) {
-  if (kernel == ${L}) ${Y.blurSkip}
-  else if (!second) ${Y.blurFirst}
-  else ${Y.blurV}
-} else if (kind == ${I.apply}) {
-  if (haloControl) ${Y.applyHalo}
-  else ${Y.applyPlain}
-} else if (kind == ${I.divide}) {
-  if (kernel == ${R}) ${Y.divide3x3}
-  else if (kernel == ${z}) ${Y.divide5x5}
-  else if (kernel == ${B}) ${Y.divide7x7}
-  else if (!second) ${Y.divideH}
-  else ${Y.divideV}
-} else if (kind == ${I.multiply}) {
-  if (kernel == ${z}) ${Y.multiply5x5}
-  else if (kernel == ${B}) ${Y.multiply7x7}
-  else if (kernel == ${R} || second) ${Y.multiplyLast}
-  else ${Y.multiplyH}
-} else if (kind == ${I.blend}) {
-  if (sub == 0) ${Y.blendGradient}
-  else ${Y.blendBlur}
-} else if (kind == ${I.final}) {
-  if (kernel == ${L}) ${Y.finalPlain}
-  else if (kernel == ${R}) ${Y.final3x3}
-  else if (!second) ${Y.finalH}
-  else ${Y.finalV}
+} else if (kind == ${z.prep}) {
+  ${Q.prep}
+} else if (kind == ${z.bilateral}) {
+  ${Q.bilateral}
+} else if (kind == ${z.blur}) {
+  if (kernel == ${B}) ${Q.blurSkip}
+  else if (!second) ${Q.blurFirst}
+  else ${Q.blurV}
+} else if (kind == ${z.apply}) {
+  if (haloControl) ${Q.applyHalo}
+  else ${Q.applyPlain}
+} else if (kind == ${z.divide}) {
+  if (kernel == ${V}) ${Q.divide3x3}
+  else if (kernel == ${H}) ${Q.divide5x5}
+  else if (kernel == ${U}) ${Q.divide7x7}
+  else if (!second) ${Q.divideH}
+  else ${Q.divideV}
+} else if (kind == ${z.multiply}) {
+  if (kernel == ${H}) ${Q.multiply5x5}
+  else if (kernel == ${U}) ${Q.multiply7x7}
+  else if (kernel == ${V} || second) ${Q.multiplyLast}
+  else ${Q.multiplyH}
+} else if (kind == ${z.blend}) {
+  if (sub == 0) ${Q.blendGradient}
+  else ${Q.blendBlur}
+} else if (kind == ${z.final}) {
+  if (kernel == ${B}) ${Q.finalPlain}
+  else if (kernel == ${V}) ${Q.final3x3}
+  else if (!second) ${Q.finalH}
+  else ${Q.finalV}
 }
-`, ke = (e) => e in t, Z = (n) => {
+`, je = (e) => e in t, Me = (n) => {
 	let r = {
 		key: n,
-		default: S(e, n),
-		label: v[n]
+		default: D(e, n),
+		label: S[n]
 	};
-	return y(n) ? {
+	return C(n) ? {
 		...r,
 		glslType: "bool"
 	} : {
 		...r,
 		glslType: "float",
-		range: ke(n) ? { ...t[n] } : {
+		range: je(n) ? { ...t[n] } : {
 			min: 0,
 			max: 1,
 			step: 1
 		}
 	};
-}, Ae = {
-	key: _,
+}, Ne = {
+	key: b,
 	glslType: "int",
-	default: 0
+	default: 0,
+	derived: !0
+}, Pe = {
+	key: x,
+	glslType: "float",
+	default: 0,
+	derived: !0
 };
-function je() {
+function Fe() {
 	return {
-		id: h,
-		name: "USM & RL Sharpening",
+		id: v,
+		name: "USM and RL Sharpening",
 		phase: "display-adjust",
 		priority: 140,
 		reads: "current",
+		windowSafe: !0,
 		space: {
 			encoding: "linear",
 			primaries: "rec709"
 		},
-		glsl: ve,
-		helpers: _e,
-		uniforms: [...g.map(Z), Ae],
+		glsl: be,
+		helpers: ye,
+		uniforms: [
+			...y.map(Me),
+			Ne,
+			Pe
+		],
 		passes: [{
 			channels: 4,
-			glsl: Oe,
-			helpers: Te,
-			region: Ee,
+			glsl: Ae,
+			helpers: De,
+			region: Oe,
 			iterations: {
-				key: _,
-				max: f
+				key: b,
+				max: p
 			},
-			uniforms: g.map(Z)
+			uniforms: y.map(Me),
+			reach: { key: x }
 		}],
-		dormantWhen: { [_]: 0 },
+		deriveUniforms: (e) => {
+			let t = le(e);
+			return {
+				[b]: ne(t),
+				[x]: re(t)
+			};
+		},
+		dormantWhen: { [b]: 0 },
 		mask: { maskable: !0 }
 	};
 }
 //#endregion
 //#region src/index.tsx
-var Q = `${m}.panel`, $ = null;
-function Me() {
-	let e = T.stores.useDevelopStore.getState();
-	e.setDynParams(ue()), e.commitEdit(`${E} reset`);
+var Ie = `${_}.panel`;
+function Le() {
+	let e = k.stores.useDevelopStore.getState();
+	e.setDynParams(de()), e.commitEdit(`${A} reset`);
 }
-function Ne(e) {
-	de(e), e.registerProcessingStage(je()), e.registerPanel({
-		id: Q,
-		title: E,
-		component: O,
+function Re(e) {
+	fe(e), e.registerProcessingStage(Fe()), e.registerPanel({
+		id: Ie,
+		title: A,
+		component: M,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 280
 		},
 		modules: ["develop"],
-		onReset: Me,
+		onReset: Le,
 		mask: {
-			component: O,
-			owns: [...g.map(b), b(_)]
+			component: M,
+			owns: y.map(w)
 		}
-	}), $?.(), $ = e.stores.useDevelopStore.subscribe((e, t) => {
-		if (e.params.masks !== t.params.masks) for (let n of e.params.masks) {
-			if (t.params.masks.some((e) => e.id === n.id && e.bag === n.bag)) continue;
-			let r = n.bag ? C(n.bag) : null;
-			r && e.updateMaskBag(n.id, r);
-		}
-		if (e.paramBag === t.paramBag) return;
-		let n = C(e.paramBag);
-		n && e.setDynParams(n);
 	});
 }
-function Pe() {
-	$?.(), $ = null;
-}
 //#endregion
-export { Q as PANEL_ID, Ne as activate, Pe as deactivate };
+export { Ie as PANEL_ID, Re as activate };
 
 //# sourceMappingURL=index.js.map

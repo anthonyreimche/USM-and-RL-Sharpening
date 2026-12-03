@@ -1,14 +1,15 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { activate } from "../src/index";
-import { DEFAULT_PARAMS, drawCount } from "../src/model";
 import { SharpeningPanel } from "../src/Panel";
-import { qualified } from "../src/params";
+import { DRAWS_KEY, STAGE_ID, qualified } from "../src/params";
 import { React } from "../src/rt";
 import { fakeApi } from "./support/fake-api";
 
-function setup(params: Record<string, unknown> = {}) {
-  const rig = fakeApi(params);
+const DRAWS = `${STAGE_ID}.${DRAWS_KEY}`;
+
+function setup(params: Record<string, unknown> = {}, maskId: string | null = null) {
+  const rig = fakeApi(params, maskId);
   activate(rig.api);
   const view = render(<SharpeningPanel />);
   const labels = () => rig.sliders(view.container).map((s) => s.label);
@@ -41,6 +42,19 @@ describe("the panel", () => {
     expect([...view.container.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Threshold"]);
   });
 
+  // Core panels inset their content 12 px, as the extensions' panels do; in a
+  // mask the Masking panel's card is the inset, as for Channel Mixer.
+  it("insets its content in the dock and not inside a mask", () => {
+    const outer = (maskId: string | null) => {
+      const { view } = setup({}, maskId);
+      const style = (view.container.firstElementChild as HTMLElement).style.padding;
+      cleanup();
+      return style;
+    };
+    expect(outer(null)).toBe("12px");
+    expect(outer("mask-1")).toBe("");
+  });
+
   it("shows the defaults and the tool's ranges", () => {
     const { slider } = setup();
     expect(slider("Contrast threshold")).toMatchObject({ value: 20, min: 0, max: 200, defaultValue: 20 });
@@ -51,21 +65,21 @@ describe("the panel", () => {
     expect(slider("Fade-out end")).toMatchObject({ value: 2000 });
   });
 
-  it("switches on in one undo step, and only then draws", () => {
+  it("switches on in one undo step, leaving the draw count to the stage", () => {
     const { rig, toggle } = setup();
     act(() => void fireEvent.click(toggle("Enabled")));
     expect(rig.params()[qualified("on")]).toBe(true);
-    expect(rig.params()[qualified("draws")]).toBe(drawCount({ ...DEFAULT_PARAMS, on: true }));
-    expect(rig.commits).toEqual(["USM & RL Sharpening: enabled on"]);
+    expect(rig.params()).not.toHaveProperty(DRAWS);
+    expect(rig.commits).toEqual(["USM and RL Sharpening on"]);
   });
 
-  it("writes the value and the draw count as a slider moves, and one undo step on release", () => {
+  it("writes the value as a slider moves, and one undo step on release", () => {
     const { rig, slider } = setup({ [qualified("on")]: 1 });
     act(() => slider("Radius").onChange(1.4));
     expect(rig.params()[qualified("radius")]).toBe(1.4);
-    expect(rig.params()[qualified("draws")]).toBe(drawCount({ ...DEFAULT_PARAMS, on: true, radius: 1.4 }));
+    expect(rig.params()).not.toHaveProperty(DRAWS);
     act(() => slider("Radius").onCommit?.());
-    expect(rig.commits).toEqual(["USM & RL Sharpening: radius"]);
+    expect(rig.commits).toEqual(["USM and RL Sharpening: radius"]);
   });
 
   it("keeps the threshold's points in order", () => {
@@ -80,21 +94,33 @@ describe("the panel", () => {
     const { labels, toggle } = setup();
     act(() => void fireEvent.click(toggle("Sharpen only edges")));
     act(() => void fireEvent.click(toggle("Halo control")));
-    expect(labels().slice(-3)).toEqual(["Edge detection radius", "Edge tolerance", "Halo amount"]);
+    expect(labels().slice(-3)).toEqual(["Edge radius", "Edge tolerance", "Halo amount"]);
   });
 
   it("shows deconvolution's controls for that method", () => {
     const { rig, labels, button } = setup({ [qualified("on")]: 1 });
     act(() => void fireEvent.click(button("RL deconvolution")));
     expect(rig.params()[qualified("method")]).toBe(1);
-    expect(rig.params()[qualified("draws")]).toBe(drawCount({ ...DEFAULT_PARAMS, on: true, method: "rld" }));
+    expect(rig.params()).not.toHaveProperty(DRAWS);
     expect(labels()).toEqual(["Contrast threshold", "Blur radius", "Radius", "Amount", "Damping", "Iterations"]);
-    expect(rig.commits).toEqual(["USM & RL Sharpening: method"]);
+    expect(rig.commits).toEqual(["USM and RL Sharpening: method"]);
   });
 
   it("lays its switches out in a stack, as the sibling sharpeners do", () => {
     const { view } = setup();
     expect(view.container.firstElementChild?.hasAttribute("data-stack")).toBe(true);
+  });
+
+  it("groups its sliders and switches in tight stacks inside the padded one, as Channel Mixer does", () => {
+    const { view, toggle, button } = setup();
+    act(() => void fireEvent.click(toggle("Sharpen only edges")));
+    act(() => void fireEvent.click(toggle("Halo control")));
+    const tight = () =>
+      [...view.container.querySelectorAll("[data-slider], label")].map((el) => el.parentElement?.getAttribute("data-gap"));
+    expect(view.container.firstElementChild?.getAttribute("data-gap")).toBe("6");
+    expect(tight().every((gap) => gap === "2")).toBe(true);
+    act(() => void fireEvent.click(button("RL deconvolution")));
+    expect(tight().every((gap) => gap === "2")).toBe(true);
   });
 
   it("names no other program", () => {

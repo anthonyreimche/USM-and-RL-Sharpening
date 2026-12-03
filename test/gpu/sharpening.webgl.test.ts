@@ -2,7 +2,7 @@
 // this file into a SafeLight checkout and runs it under its headless
 // Chromium + SwiftShader rig). What the CPU suite cannot check:
 //  • the four-channel pass compiles with the host's namespacing, runs the
-//    bag's draw count and copies past its schedule, and an idle edit leaves
+//    draw count the stage derives and copies past its schedule, and an idle edit leaves
 //    the frame as it was;
 //  • on half-float targets, every kernel path (3x3, 5x5, 7x7 and the
 //    recursion with its far-edge correction, plain, multiply, divide and
@@ -12,17 +12,18 @@
 //    holds to rawtherapee-cli, within what this GPU's half floats cost;
 //  • a render smaller than its source scales the radii as RawTherapee's
 //    preview scale does;
-//  • a draw count too short for the schedule leaves the image alone;
+//  • a derived draw count too short for the schedule leaves the image alone;
 //  • what a draw costs on a 4096-pixel frame.
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS, schedule, type Params } from "@sh/model";
-import { bagPatch, qualified, resetPatch } from "@sh/params";
+import { DRAWS_KEY, bagPatch, resetPatch } from "@sh/params";
 import { sharpeningStage } from "@sh/stage";
 import { blendStore, firLine, halfStore, ratioStore, toHalf, type Rounding } from "@sh-test/reference/gpumodel";
 import { luminanceOf, sharpenImage, withLineFilter, type Image } from "@sh-test/reference/rtref";
 import { CURRENT_PROCESS_VERSION } from "@/catalog/process-version";
 import type { ProcessingStageContribution } from "@/extensions/types";
+import { derivedUniformEntries } from "@/rendering/stage-derived-uniforms";
 import { OPEN_PROBE, builtinStages, floatImage, identityParams, withRenderer, type FloatImage } from "@/rendering/webgl/webgl.test-support";
 
 const W = 200;
@@ -78,12 +79,13 @@ type Frames = Record<string, Float32Array>;
 
 function render(image: FloatImage, bags: Record<string, Record<string, unknown>>, stages: ProcessingStageContribution[] = [sharpeningStage()], maxEdge?: number): Frames {
   const frames: Frames = {};
-  withRenderer({ stages: [...builtinStages(), ...stages], pipeline: OPEN_PROBE }, (renderer) => {
+  const all = [...builtinStages(), ...stages];
+  withRenderer({ stages: all, pipeline: OPEN_PROBE }, (renderer) => {
     if (maxEdge) renderer.setImage(image, maxEdge);
     else renderer.setImage(image);
     renderer.setParams(identityParams({ processVersion: CURRENT_PROCESS_VERSION }));
     for (const [name, bag] of Object.entries(bags)) {
-      renderer.setContributedParams(bag);
+      renderer.setContributedParams({ ...bag, ...derivedUniformEntries(all, [], bag) });
       const frame = renderer.readFloatFrame("pre-output", Infinity, AS_DRAWN);
       if (!frame) throw new Error(`no frame for ${name}`);
       frames[name] = frame.data;
@@ -93,6 +95,9 @@ function render(image: FloatImage, bags: Record<string, Record<string, unknown>>
 }
 
 const full = (p: Partial<Params>): Params => ({ ...DEFAULT_PARAMS, on: true, ...p });
+
+/** The stage with its draw count fixed at `draws`, whatever the edit's schedule. */
+const drawing = (draws: number): ProcessingStageContribution => ({ ...sharpeningStage(), deriveUniforms: () => ({ [DRAWS_KEY]: draws }) });
 
 /** An RGBA frame of display-encoded values as the linear RGB image the stage works on. */
 function linear(frame: Float32Array, width: number, height: number): Image {
@@ -239,9 +244,9 @@ describe("USM and RL Sharpening on the GPU", () => {
     expect(worst).toBeLessThan(3e-3);
   });
 
-  it("leaves the image alone when the bag's draw count is short of the schedule", () => {
+  it("leaves the image alone when the derived draw count is short of the schedule", () => {
     const p = full({ method: "rld", deconvRadius: 2 });
-    const short = render(image, { short: { ...bagPatch(p), [qualified("draws")]: 4 } }).short;
+    const short = render(image, { short: bagPatch(p) }, [drawing(4)]).short;
     let worst = 0;
     for (let i = 0; i < short.length; i++) worst = Math.max(worst, Math.abs(short[i] - frames.identity[i]));
     expect(worst).toBeLessThan(1e-6);
@@ -249,7 +254,7 @@ describe("USM and RL Sharpening on the GPU", () => {
 
   it("copies its result through the draws past the schedule", () => {
     const p = full({ method: "rld", deconvRadius: 1 });
-    const longer = render(image, { longer: { ...bagPatch(p), [qualified("draws")]: schedule(p).total + 9 } }).longer;
+    const longer = render(image, { longer: bagPatch(p) }, [drawing(schedule(p).total + 9)]).longer;
     const exact = render(image, { exact: bagPatch(p) }).exact;
     let worst = 0;
     for (let i = 0; i < longer.length; i++) worst = Math.max(worst, Math.abs(longer[i] - exact[i]));
