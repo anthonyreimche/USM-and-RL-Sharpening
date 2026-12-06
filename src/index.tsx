@@ -35,6 +35,7 @@ export function activate(host: SafelightAPI): void {
     defaultDock: { module: "develop", direction: "right", width: 280 },
     modules: ["develop"],
     onReset: reset,
+    switch: { param: qualified("on") },
     mask: { component: SharpeningPanel, owns: EDIT_KEYS.map(qualified) },
   });
 }

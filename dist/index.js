@@ -687,18 +687,18 @@ function f(e) {
 	return t < 0 ? 0 : Math.ceil((2 * u[t].r + 1) / 3);
 }
 var p = 1024;
-function m(e) {
+function ee(e) {
 	return !(!e.on || e.amount < 1 || e.method === "rld" && e.deconvAmount === 0 && e.blurRadius < .25);
 }
-function ee(e, t) {
+function te(e, t) {
 	return e.blurRadius >= .25 ? c(s(e.blurRadius * t, "standard")) : 1;
 }
-function h(e, t) {
+function m(e, t) {
 	let n = e.deconvRadius * t;
 	return n < .25 ? 0 : c(s(n, e.deconvDamping > 0 ? "standard" : "div")) + c(s(n, "mult"));
 }
-function te(e, t = 1) {
-	let n = e.method === "usm", r = n && e.edgesOnly ? f(e.edgesRadius * t) : 0, i = n ? c(s(e.radius * t, "standard")) : 0, a = +!!n, o = n ? 0 : h(e, t), l = o > 0 ? Math.round(e.deconvIterations) : 0, u = ee(e, t);
+function ne(e, t = 1) {
+	let n = e.method === "usm", r = n && e.edgesOnly ? f(e.edgesRadius * t) : 0, i = n ? c(s(e.radius * t, "standard")) : 0, a = +!!n, o = n ? 0 : m(e, t), l = o > 0 ? Math.round(e.deconvIterations) : 0, u = te(e, t);
 	return {
 		prep: 1,
 		bilateral: r,
@@ -711,10 +711,10 @@ function te(e, t = 1) {
 		total: 1 + r + i + a + l * o + 3 + u
 	};
 }
-function ne(e) {
-	return m(e) ? Math.min(te(e, 1).total, p) : 0;
+function re(e) {
+	return ee(e) ? Math.min(ne(e, 1).total, p) : 0;
 }
-function g(e, t) {
+function h(e, t) {
 	switch (s(e, t)) {
 		case "skip": return 0;
 		case "3x3": return 1;
@@ -723,21 +723,21 @@ function g(e, t) {
 		case "iir": return 2 * l(e) + 1;
 	}
 }
-function re(e) {
-	if (!m(e)) return 0;
+function ie(e) {
+	if (!ee(e)) return 0;
 	let t = 0;
 	if (e.method === "usm") {
 		let n = e.edgesOnly ? d(e.edgesRadius) : -1;
-		n >= 0 && (t += u[n].r), t += g(e.radius, "standard"), e.haloControl && (t += 2);
-	} else if (h(e, 1) > 0) {
-		let n = g(e.deconvRadius, e.deconvDamping > 0 ? "standard" : "div");
-		t += Math.round(e.deconvIterations) * (n + g(e.deconvRadius, "mult"));
+		n >= 0 && (t += u[n].r), t += h(e.radius, "standard"), e.haloControl && (t += 2);
+	} else if (m(e, 1) > 0) {
+		let n = h(e.deconvRadius, e.deconvDamping > 0 ? "standard" : "div");
+		t += Math.round(e.deconvIterations) * (n + h(e.deconvRadius, "mult"));
 	}
-	return e.contrast !== 0 && (t += 1 + g(2, "standard")), e.blurRadius >= .25 && (t += g(e.blurRadius, "standard")), t;
+	return e.contrast !== 0 && (t += 1 + h(2, "standard")), e.blurRadius >= .25 && (t += h(e.blurRadius, "standard")), t;
 }
 //#endregion
 //#region src/params.ts
-var _ = "usm-rl-sharpening", v = `${_}.sharpen`, y = [
+var g = "usm-rl-sharpening", _ = `${g}.sharpen`, v = [
 	"on",
 	"contrast",
 	"blurRadius",
@@ -757,7 +757,7 @@ var _ = "usm-rl-sharpening", v = `${_}.sharpen`, y = [
 	"deconvAmount",
 	"deconvDamping",
 	"deconvIterations"
-], b = "draws", x = "reach", S = {
+], y = "draws", b = "reach", x = {
 	on: "Enabled",
 	method: "Method",
 	contrast: "Contrast threshold",
@@ -777,17 +777,17 @@ var _ = "usm-rl-sharpening", v = `${_}.sharpen`, y = [
 	deconvAmount: "Deconvolution amount",
 	deconvDamping: "Deconvolution damping",
 	deconvIterations: "Deconvolution iterations"
-}, ie = {
+}, ae = {
 	edgesRadius: "Edge radius",
 	deconvRadius: "Radius",
 	deconvAmount: "Amount",
 	deconvDamping: "Damping",
 	deconvIterations: "Iterations"
-}, ae = [
+}, oe = [
 	"on",
 	"edgesOnly",
 	"haloControl"
-], C = (e) => ae.includes(e), oe = /* @__PURE__ */ new Set([
+], S = (e) => oe.includes(e), se = /* @__PURE__ */ new Set([
 	"amount",
 	"thresholdBottomLeft",
 	"thresholdTopLeft",
@@ -798,62 +798,62 @@ var _ = "usm-rl-sharpening", v = `${_}.sharpen`, y = [
 	"deconvAmount",
 	"deconvDamping",
 	"deconvIterations"
-]), w = (e) => `${v}.${e}`, se = (e) => typeof e == "number" && Number.isFinite(e);
-function ce(e, n) {
+]), C = (e) => `${_}.${e}`, ce = (e) => typeof e == "number" && Number.isFinite(e);
+function le(e, n) {
 	let { min: r, max: i } = t[e], a = Math.min(Math.max(n, r), i);
-	return oe.has(e) ? Math.round(a) : a;
+	return se.has(e) ? Math.round(a) : a;
 }
-function T(t) {
+function w(t) {
 	let n = { ...e };
-	for (let e of y) {
+	for (let e of v) {
 		let r = t(e);
-		if (C(e) && typeof r == "boolean") n[e] = r;
-		else if (se(r)) e === "method" ? n.method = r >= .5 ? "rld" : "usm" : n[e] = C(e) ? r >= .5 : ce(e, r);
+		if (S(e) && typeof r == "boolean") n[e] = r;
+		else if (ce(r)) e === "method" ? n.method = r >= .5 ? "rld" : "usm" : n[e] = S(e) ? r >= .5 : le(e, r);
 		else continue;
 	}
 	return n;
 }
-var E = (e) => T((t) => e[w(t)]), le = (e) => T((t) => e[t]);
-function D(e, t) {
-	return t === "method" ? +(e.method === "rld") : (C(t), e[t]);
+var T = (e) => w((t) => e[C(t)]), ue = (e) => w((t) => e[t]);
+function E(e, t) {
+	return t === "method" ? +(e.method === "rld") : (S(t), e[t]);
 }
-function ue(e) {
+function de(e) {
 	let t = {};
-	for (let n of y) t[w(n)] = D(e, n);
+	for (let n of v) t[C(n)] = E(e, n);
 	return t;
 }
-var de = () => ue(e), O, k;
-function fe(e) {
-	k = e, O = e.react;
+var fe = () => de(e), D, O;
+function pe(e) {
+	O = e, D = e.react;
 }
 //#endregion
 //#region src/Panel.tsx
-var A = "USM and RL Sharpening", pe = [{
+var k = "USM and RL Sharpening", me = [{
 	value: "usm",
 	label: "Unsharp mask"
 }, {
 	value: "rld",
 	label: "RL deconvolution"
-}], j = [
+}], A = [
 	"thresholdBottomLeft",
 	"thresholdTopLeft",
 	"thresholdTopRight",
 	"thresholdBottomRight"
 ];
-function me(e, n, r) {
-	let i = j.indexOf(n);
+function he(e, n, r) {
+	let i = A.indexOf(n);
 	if (i < 0) return r;
-	let a = i > 0 ? e[j[i - 1]] : t[n].min, o = i < j.length - 1 ? e[j[i + 1]] : t[n].max;
+	let a = i > 0 ? e[A[i - 1]] : t[n].min, o = i < A.length - 1 ? e[A[i + 1]] : t[n].max;
 	return Math.min(Math.max(r, a), o);
 }
-function M() {
-	let { Slider: n } = k.components, { Section: r, SegmentedControl: i, Stack: a, Toggle: o } = k.ui, s = k.develop.useParamScope(), c = E(s.getParams()), l = (e, t) => {
+function j() {
+	let { Slider: n } = O.components, { Section: r, SegmentedControl: i, Stack: a, Toggle: o } = O.ui, s = O.develop.useParamScope(), c = T(s.getParams()), l = (e, t) => {
 		let n = {};
-		for (let r of t) n[w(r)] = D(e, r);
+		for (let r of t) n[C(r)] = E(e, r);
 		s.setParams(n);
 	}, u = (r) => {
-		let i = t[r], a = ie[r] ?? S[r];
-		return /* @__PURE__ */ O.createElement(n, {
+		let i = t[r], a = ae[r] ?? x[r];
+		return /* @__PURE__ */ D.createElement(n, {
 			key: r,
 			label: a,
 			value: c[r],
@@ -862,44 +862,42 @@ function M() {
 			step: i.step,
 			defaultValue: e[r],
 			onChange: (e) => {
-				let t = E(s.getParams()), n = Math.min(Math.max(e, i.min), i.max);
+				let t = T(s.getParams()), n = Math.min(Math.max(e, i.min), i.max);
 				l({
 					...t,
-					[r]: me(t, r, n)
+					[r]: he(t, r, n)
 				}, [r]);
 			},
-			onCommit: () => s.commit(`${A}: ${S[r].toLowerCase()}`)
+			onCommit: () => s.commit(`${k}: ${x[r].toLowerCase()}`)
 		});
-	}, d = (e) => /* @__PURE__ */ O.createElement(o, {
+	}, d = (e) => /* @__PURE__ */ D.createElement(o, {
 		checked: c[e],
-		label: S[e],
+		label: x[e],
 		onChange: (t) => {
 			l({
-				...E(s.getParams()),
+				...T(s.getParams()),
 				[e]: t
-			}, [e]);
-			let n = t ? "on" : "off";
-			s.commit(e === "on" ? `${A} ${n}` : `${A}: ${S[e].toLowerCase()} ${n}`);
+			}, [e]), s.commit(`${k}: ${x[e].toLowerCase()} ${t ? "on" : "off"}`);
 		}
 	}), f = c.method === "usm";
-	return /* @__PURE__ */ O.createElement(a, {
+	return /* @__PURE__ */ D.createElement(a, {
 		gap: 6,
 		style: s.maskId === null ? { padding: 12 } : void 0
-	}, /* @__PURE__ */ O.createElement(a, { gap: 2 }, d("on"), u("contrast"), u("blurRadius")), /* @__PURE__ */ O.createElement(i, {
+	}, /* @__PURE__ */ D.createElement(a, { gap: 2 }, u("contrast"), u("blurRadius")), /* @__PURE__ */ D.createElement(i, {
 		size: "sm",
 		value: c.method,
-		options: pe,
+		options: me,
 		onChange: (e) => {
 			l({
-				...E(s.getParams()),
+				...T(s.getParams()),
 				method: e === "rld" ? "rld" : "usm"
-			}, ["method"]), s.commit(`${A}: ${S.method.toLowerCase()}`);
+			}, ["method"]), s.commit(`${k}: ${x.method.toLowerCase()}`);
 		}
-	}), f ? /* @__PURE__ */ O.createElement(O.Fragment, null, /* @__PURE__ */ O.createElement(a, { gap: 2 }, u("radius")), /* @__PURE__ */ O.createElement(r, { title: "Threshold" }, /* @__PURE__ */ O.createElement(a, { gap: 2 }, j.map((e) => u(e)))), /* @__PURE__ */ O.createElement(a, { gap: 2 }, u("amount")), /* @__PURE__ */ O.createElement(a, { gap: 2 }, d("edgesOnly"), c.edgesOnly ? /* @__PURE__ */ O.createElement(O.Fragment, null, u("edgesRadius"), u("edgesTolerance")) : null), /* @__PURE__ */ O.createElement(a, { gap: 2 }, d("haloControl"), c.haloControl ? u("haloAmount") : null)) : /* @__PURE__ */ O.createElement(a, { gap: 2 }, u("deconvRadius"), u("deconvAmount"), u("deconvDamping"), u("deconvIterations")));
+	}), f ? /* @__PURE__ */ D.createElement(D.Fragment, null, /* @__PURE__ */ D.createElement(a, { gap: 2 }, u("radius")), /* @__PURE__ */ D.createElement(r, { title: "Threshold" }, /* @__PURE__ */ D.createElement(a, { gap: 2 }, A.map((e) => u(e)))), /* @__PURE__ */ D.createElement(a, { gap: 2 }, u("amount")), /* @__PURE__ */ D.createElement(a, { gap: 2 }, d("edgesOnly"), c.edgesOnly ? /* @__PURE__ */ D.createElement(D.Fragment, null, u("edgesRadius"), u("edgesTolerance")) : null), /* @__PURE__ */ D.createElement(a, { gap: 2 }, d("haloControl"), c.haloControl ? u("haloAmount") : null)) : /* @__PURE__ */ D.createElement(a, { gap: 2 }, u("deconvRadius"), u("deconvAmount"), u("deconvDamping"), u("deconvIterations")));
 }
 //#endregion
 //#region src/glsl.ts
-function he(e) {
+function ge(e) {
 	let t = e.toPrecision(10);
 	if (/e/i.test(t)) {
 		let [e, n] = t.split(/e/i);
@@ -907,7 +905,7 @@ function he(e) {
 	}
 	return t.includes(".") ? t.replace(/0+$/, "").replace(/\.$/, ".0") : `${t}.0`;
 }
-var N = he, P = [
+var M = ge, N = [
 	[
 		.4360747,
 		.3850649,
@@ -924,7 +922,7 @@ var N = he, P = [
 		.7141733
 	]
 ];
-function ge(e) {
+function _e(e) {
 	let [t, n, r] = e, i = t[0] * (n[1] * r[2] - n[2] * r[1]) - t[1] * (n[0] * r[2] - n[2] * r[0]) + t[2] * (n[0] * r[1] - n[1] * r[0]);
 	return [
 		[
@@ -944,7 +942,7 @@ function ge(e) {
 		]
 	];
 }
-var F = (e) => `mat3(${[
+var P = (e) => `mat3(${[
 	0,
 	1,
 	2
@@ -952,31 +950,31 @@ var F = (e) => `mat3(${[
 	0,
 	1,
 	2
-].map((n) => N(e[n][t]))).join(", ")})`, I = 24389 / 27, L = 216 / 24389, R = .9642, _e = .8249, ve = `
+].map((n) => M(e[n][t]))).join(", ")})`, F = 24389 / 27, I = 216 / 24389, L = .9642, R = .8249, ve = `
 float shCbrt(float v) {
   float r = exp2(log2(v) / 3.0);
   return r - (r * r * r - v) / (3.0 * r * r);
 }
 float shLuminance(vec3 rgb) {
-  float y = dot(vec3(${P[1].map(N).join(", ")}), rgb);
-  return y > ${N(L)} ? 1.16 * shCbrt(y) - 0.16 : ${N(I / 100)} * y;
+  float y = dot(vec3(${N[1].map(M).join(", ")}), rgb);
+  return y > ${M(I)} ? 1.16 * shCbrt(y) - 0.16 : ${M(F / 100)} * y;
 }
 `, ye = `
 float shLabF(float t) {
-  if (t > ${N(L)}) {
+  if (t > ${M(I)}) {
     float r = exp2(log2(t) / 3.0);
     return r - (r * r * r - t) / (3.0 * r * r);
   }
-  return (${N(I)} * t + 16.0) / 116.0;
+  return (${M(F)} * t + 16.0) / 116.0;
 }
 float shLabFInv(float f) {
-  return f > ${N(6 / 29)} ? f * f * f : (116.0 * f - 16.0) / ${N(I)};
+  return f > ${M(6 / 29)} ? f * f * f : (116.0 * f - 16.0) / ${M(F)};
 }
 vec3 shShiftLightness(vec3 rgb, float dL) {
-  vec3 xyz = ${F(P)} * rgb / vec3(${N(R)}, 1.0, ${N(_e)});
-  float shift = dL * ${N(100 / 116)};
+  vec3 xyz = ${P(N)} * rgb / vec3(${M(L)}, 1.0, ${M(R)});
+  float shift = dL * ${M(100 / 116)};
   vec3 moved = vec3(shLabFInv(shLabF(xyz.x) + shift), shLabFInv(shLabF(xyz.y) + shift), shLabFInv(shLabF(xyz.z) + shift));
-  return ${F(ge(P))} * (moved * vec3(${N(R)}, 1.0, ${N(_e)}));
+  return ${P(_e(N))} * (moved * vec3(${M(L)}, 1.0, ${M(R)}));
 }
 `, be = "\nif (draws > 0) {\n  float shDL = stageResult.x;\n  if (shDL != 0.0) c.rgb = shShiftLightness(c.rgb, shDL);\n}\n", z = {
 	zero: 0,
@@ -1014,7 +1012,7 @@ vec3 shShiftLightness(vec3 rgb, float dL) {
 	limit: Math.floor((3 * 1.15) ** 2)
 };
 function J(e, { r: t, limit: n }, r) {
-	let i = Array.from({ length: 2 * t + 1 }, (e, n) => n - t), a = Array.from({ length: t + 1 }, (e, t) => `  float c${t} = exp(${N(t * t)} / temp);`), o = (e) => i.map((t) => e(t).join("\n")).join("\n");
+	let i = Array.from({ length: 2 * t + 1 }, (e, n) => n - t), a = Array.from({ length: t + 1 }, (e, t) => `  float c${t} = exp(${M(t * t)} / temp);`), o = (e) => i.map((t) => e(t).join("\n")).join("\n");
 	return `
 vec2 ${e}(ivec2 q, float sigma, int what) {
   float temp = -2.0 * sigma * sigma;
@@ -1148,10 +1146,10 @@ float shScale() {
 vec4 shAt(ivec2 t) { return fetchPrev4(clamp(t, ivec2(0), shSize() - 1)); }
 
 int shKernel(float sigma, int mode) {
-  if (sigma < ${N(n)}) return SH_K_SKIP;
-  if (sigma < ${N(r)}) return SH_K_3X3;
-  if (mode != 0 && sigma <= ${N(i)}) return SH_K_5X5;
-  if (mode != 0 && sigma <= ${N(a)}) return SH_K_7X7;
+  if (sigma < ${M(n)}) return SH_K_SKIP;
+  if (sigma < ${M(r)}) return SH_K_3X3;
+  if (mode != 0 && sigma <= ${M(i)}) return SH_K_5X5;
+  if (mode != 0 && sigma <= ${M(a)}) return SH_K_7X7;
   return SH_K_IIR;
 }
 int shKernelDraws(int k) { return k == SH_K_IIR ? 2 : 1; }
@@ -1183,8 +1181,8 @@ void shSchedule(out int kind, out int sub, out int total) {
   float sd = shDeconvSigma();
   int nA = shKernelDraws(shKernel(sd, shDamped() ? 0 : 2));
   int nB = shKernelDraws(shKernel(sd, 1));
-  int per = usm || sd < ${N(n)} ? 0 : nA + nB;
-  int fin = blurRadius >= ${N(o)} ? shKernelDraws(shKernel(blurRadius * s, 0)) : 1;
+  int per = usm || sd < ${M(n)} ? 0 : nA + nB;
+  int fin = blurRadius >= ${M(o)} ? shKernelDraws(shKernel(blurRadius * s, 0)) : 1;
   int fixedDraws = 1 + bil + blur + apply + 3 + fin;
   int iters = per > 0 ? min(int(deconvIterations + 0.5), max(uPassCount - fixedDraws, 0) / per) : 0;
   total = fixedDraws + iters * per;
@@ -1276,7 +1274,7 @@ void shYvV(float sigma, out float B, out float b1, out float b2, out float b3, o
 float shRecursion(ivec2 q, ivec2 e, int n, int j, float sigma, int what) {
   float B, b1, b2, b3, rho;
   shYvV(sigma, B, b1, b2, b3, rho);
-  int reach = min(int(ceil(${N(6)} * sigma)), ${K});
+  int reach = min(int(ceil(${M(6)} * sigma)), ${K});
   float r1 = (b1 + b2 * b3) / (1.0 - b2 - b3 * (b1 + b3));
   float r2 = b2 + (b1 + b3) * r1;
   float r3 = b3 + b2 * r1 + b1 * r2;
@@ -1464,7 +1462,7 @@ bool shInside(ivec2 q, int r) {
 vec4 shDivideDisc(vec4 c, vec2 disc) {
   float O = shObserved(c);
   float val = (O + c.z) * disc.y + disc.x;
-  float guard = ${N(1e-5 / 32768)};
+  float guard = ${M(1e-5 / 32768)};
   return vec4(c.xyz, val >= guard ? (O - val) / val : O / guard - 1.0);
 }
 
@@ -1500,7 +1498,7 @@ vec4 shBlendGradient(ivec2 q, vec4 c) {
   float gy1 = shL(shAt(p + ivec2(0, 1))) - shL(shAt(p - ivec2(0, 1)));
   float gx2 = shL(shAt(p + ivec2(2, 0))) - shL(shAt(p - ivec2(2, 0)));
   float gy2 = shL(shAt(p + ivec2(0, 2))) - shL(shAt(p - ivec2(0, 2)));
-  float g = sqrt(gx1 * gx1 + gy1 * gy1 + gx2 * gx2 + gy2 * gy2) * ${N(2048 / 327.68)};
+  float g = sqrt(gx1 * gx1 + gy1 * gy1 + gx2 * gx2 + gy2 * gy2) * ${M(2048 / 327.68)};
   float x = -16.0 + (16.0 / (contrast / 100.0)) * g;
   return shWithBlend(c, 0.5 * (1.0 + x / sqrt(1.0 + x * x)));
 }
@@ -1512,7 +1510,7 @@ vec4 shBlendBlur(vec4 c, float f) { return contrast == 0.0 ? c : shWithBlend(c, 
 // intp(blend, result, intp(blend, L, blur)), all as changes from L: \`toBlur\`
 // is the blur less its source (L, or the observed L), and \`lum\` only places
 // the clamps at 0.
-bool shBlurRadiusOn() { return blurRadius >= ${N(o)}; }
+bool shBlurRadiusOn() { return blurRadius >= ${M(o)}; }
 float shFinalSigma() { return blurRadius * shScale(); }
 int shFinalLine() { return shUsm() ? ${W.luminance} : ${W.observed}; }
 // max(v + d, 0) - v.
@@ -1659,10 +1657,10 @@ if (kind == ${z.zero}) {
 `, je = (e) => e in t, Me = (n) => {
 	let r = {
 		key: n,
-		default: D(e, n),
-		label: S[n]
+		default: E(e, n),
+		label: x[n]
 	};
-	return C(n) ? {
+	return S(n) ? {
 		...r,
 		glslType: "bool"
 	} : {
@@ -1675,19 +1673,19 @@ if (kind == ${z.zero}) {
 		}
 	};
 }, Ne = {
-	key: b,
+	key: y,
 	glslType: "int",
 	default: 0,
 	derived: !0
 }, Pe = {
-	key: x,
+	key: b,
 	glslType: "float",
 	default: 0,
 	derived: !0
 };
 function Fe() {
 	return {
-		id: v,
+		id: _,
 		name: "USM and RL Sharpening",
 		phase: "display-adjust",
 		priority: 140,
@@ -1700,7 +1698,7 @@ function Fe() {
 		glsl: be,
 		helpers: ye,
 		uniforms: [
-			...y.map(Me),
+			...v.map(Me),
 			Ne,
 			Pe
 		],
@@ -1710,35 +1708,35 @@ function Fe() {
 			helpers: De,
 			region: Oe,
 			iterations: {
-				key: b,
+				key: y,
 				max: p
 			},
-			uniforms: y.map(Me),
-			reach: { key: x }
+			uniforms: v.map(Me),
+			reach: { key: b }
 		}],
 		deriveUniforms: (e) => {
-			let t = le(e);
+			let t = ue(e);
 			return {
-				[b]: ne(t),
-				[x]: re(t)
+				[y]: re(t),
+				[b]: ie(t)
 			};
 		},
-		dormantWhen: { [b]: 0 },
+		dormantWhen: { [y]: 0 },
 		mask: { maskable: !0 }
 	};
 }
 //#endregion
 //#region src/index.tsx
-var Ie = `${_}.panel`;
+var Ie = `${g}.panel`;
 function Le() {
-	let e = k.stores.useDevelopStore.getState();
-	e.setDynParams(de()), e.commitEdit(`${A} reset`);
+	let e = O.stores.useDevelopStore.getState();
+	e.setDynParams(fe()), e.commitEdit(`${k} reset`);
 }
 function Re(e) {
-	fe(e), e.registerProcessingStage(Fe()), e.registerPanel({
+	pe(e), e.registerProcessingStage(Fe()), e.registerPanel({
 		id: Ie,
-		title: A,
-		component: M,
+		title: k,
+		component: j,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -1746,9 +1744,10 @@ function Re(e) {
 		},
 		modules: ["develop"],
 		onReset: Le,
+		switch: { param: C("on") },
 		mask: {
-			component: M,
-			owns: y.map(w)
+			component: j,
+			owns: v.map(C)
 		}
 	});
 }

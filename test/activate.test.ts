@@ -16,6 +16,12 @@ describe("activate", () => {
     expect(rig.panels[0].mask?.owns).not.toContain(DRAWS);
   });
 
+  it("declares the panel's switch on the on param, and no panel of its own draws a title row", () => {
+    const rig = fakeApi();
+    activate(rig.api);
+    expect(rig.panels[0].switch).toEqual({ param: qualified("on") });
+  });
+
   it("resets to the defaults, off, in one undo step", () => {
     const rig = fakeApi({ [qualified("on")]: 1, [qualified("amount")]: 500 });
     activate(rig.api);

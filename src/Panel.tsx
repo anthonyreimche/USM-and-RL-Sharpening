@@ -1,4 +1,5 @@
-// The panel, in the order of the tool it ports: the switch, the contrast
+// The panel, in the order of the tool it ports, below the on/off switch core
+// draws in the panel's header, which leaves the rest out while off: the contrast
 // threshold and blur radius both methods share, the method, then the
 // method's own controls. The unsharp mask's threshold is its four points,
 // kept in order; the edge and halo sliders show while their switch is on.
@@ -72,8 +73,7 @@ export function SharpeningPanel() {
       label={LABELS[key]}
       onChange={(checked) => {
         write({ ...readParams(scope.getParams()), [key]: checked }, [key]);
-        const state = checked ? "on" : "off";
-        scope.commit(key === "on" ? `${TITLE} ${state}` : `${TITLE}: ${LABELS[key].toLowerCase()} ${state}`);
+        scope.commit(`${TITLE}: ${LABELS[key].toLowerCase()} ${checked ? "on" : "off"}`);
       }}
     />
   );
@@ -83,7 +83,6 @@ export function SharpeningPanel() {
   return (
     <Stack gap={6} style={scope.maskId === null ? { padding: 12 } : undefined}>
       <Stack gap={2}>
-        {toggle("on")}
         {slider("contrast")}
         {slider("blurRadius")}
       </Stack>

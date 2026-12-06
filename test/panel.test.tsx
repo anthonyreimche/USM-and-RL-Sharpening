@@ -8,7 +8,7 @@ import { fakeApi } from "./support/fake-api";
 
 const DRAWS = `${STAGE_ID}.${DRAWS_KEY}`;
 
-function setup(params: Record<string, unknown> = {}, maskId: string | null = null) {
+function setup(params: Record<string, unknown> = { [qualified("on")]: 1 }, maskId: string | null = null) {
   const rig = fakeApi(params, maskId);
   activate(rig.api);
   const view = render(<SharpeningPanel />);
@@ -37,7 +37,8 @@ describe("the panel", () => {
   it("lists the unsharp mask's controls in the tool's order, the threshold as its four points", () => {
     const { labels, view } = setup();
     expect(labels()).toEqual(["Contrast threshold", "Blur radius", "Radius", "Fade-in start", "Fade-in end", "Fade-out start", "Fade-out end", "Amount"]);
-    expect([...view.container.querySelectorAll("label")].map((l) => l.textContent)).toEqual(["Enabled", "Sharpen only edges", "Halo control"]);
+    expect([...view.container.querySelectorAll("label")].map((l) => l.textContent)).toEqual(["Sharpen only edges", "Halo control"]);
+    expect(view.container.querySelector("[data-section-switch]")).toBeNull();
     expect([...view.container.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Unsharp mask", "RL deconvolution"]);
     expect([...view.container.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Threshold"]);
   });
@@ -63,14 +64,6 @@ describe("the panel", () => {
     expect(slider("Amount")).toMatchObject({ value: 200, min: 1, max: 1000 });
     expect(slider("Fade-in start")).toMatchObject({ value: 20, min: 0, max: 2000 });
     expect(slider("Fade-out end")).toMatchObject({ value: 2000 });
-  });
-
-  it("switches on in one undo step, leaving the draw count to the stage", () => {
-    const { rig, toggle } = setup();
-    act(() => void fireEvent.click(toggle("Enabled")));
-    expect(rig.params()[qualified("on")]).toBe(true);
-    expect(rig.params()).not.toHaveProperty(DRAWS);
-    expect(rig.commits).toEqual(["USM and RL Sharpening on"]);
   });
 
   it("writes the value as a slider moves, and one undo step on release", () => {
