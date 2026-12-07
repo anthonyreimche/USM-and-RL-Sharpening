@@ -189,3 +189,12 @@ describe("a draw's cost", () => {
     expect(PASS_HELPERS).not.toMatch(/[^\w.]\d+e-?\d/);
   });
 });
+
+describe("display", () => {
+  it("names the methods as the control does, in stored order", () => {
+    const method = stage.uniforms.find((u) => u.key === "method");
+    expect(method?.display).toEqual({ options: ["Unsharp mask", "RL deconvolution"] });
+    const inPass = pass.uniforms?.find((u) => u.key === "method");
+    expect(inPass?.display).toEqual(method?.display);
+  });
+});

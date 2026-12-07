@@ -16,6 +16,7 @@ const isNumeric = (key: EditKey): key is NumericKey => key in RANGES;
 
 const edit = (key: EditKey): UniformDeclaration => {
   const base = { key, default: bagValue(DEFAULT_PARAMS, key), label: LABELS[key] };
+  if (key === "method") return { ...base, glslType: "float", range: { min: 0, max: 1, step: 1 }, display: { options: ["Unsharp mask", "RL deconvolution"] } };
   if (isSwitch(key)) return { ...base, glslType: "bool" };
   return { ...base, glslType: "float", range: isNumeric(key) ? { ...RANGES[key] } : { min: 0, max: 1, step: 1 } };
 };

@@ -1660,7 +1660,16 @@ if (kind == ${z.zero}) {
 		default: E(e, n),
 		label: x[n]
 	};
-	return S(n) ? {
+	return n === "method" ? {
+		...r,
+		glslType: "float",
+		range: {
+			min: 0,
+			max: 1,
+			step: 1
+		},
+		display: { options: ["Unsharp mask", "RL deconvolution"] }
+	} : S(n) ? {
 		...r,
 		glslType: "bool"
 	} : {
@@ -1730,7 +1739,7 @@ function Fe() {
 var Ie = `${g}.panel`;
 function Le() {
 	let e = O.stores.useDevelopStore.getState();
-	e.setDynParams(fe()), e.commitEdit(`${k} reset`);
+	e.setDynParams(fe()), e.commitEdit(`${k} reset`, { detail: "All settings" });
 }
 function Re(e) {
 	pe(e), e.registerProcessingStage(Fe()), e.registerPanel({
