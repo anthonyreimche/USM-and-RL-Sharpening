@@ -1,0 +1,21 @@
+{
+  "USM and RL Sharpening": "USM- und RL-Schärfen",
+  "Contrast threshold": "Kontrastschwellenwert",
+  "Blur radius": "Weichzeichnungsradius",
+  "Unsharp mask": "Unscharf maskieren",
+  "RL deconvolution": "RL-Dekonvolution",
+  "Radius": "Radius",
+  "Threshold": "Schwellenwert",
+  "Fade-in start": "Einblendbeginn",
+  "Fade-in end": "Einblendende",
+  "Fade-out start": "Ausblendbeginn",
+  "Fade-out end": "Ausblendende",
+  "Amount": "Stärke",
+  "Sharpen only edges": "Nur Kanten schärfen",
+  "Edge radius": "Kantenradius",
+  "Edge tolerance": "Kantentoleranz",
+  "Halo control": "Halo-Kontrolle",
+  "Halo amount": "Halo-Stärke",
+  "Damping": "Dämpfung",
+  "Iterations": "Iterationen"
+}

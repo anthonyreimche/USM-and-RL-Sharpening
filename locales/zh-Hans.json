@@ -1,0 +1,21 @@
+{
+  "USM and RL Sharpening": "USM 和 RL 锐化",
+  "Contrast threshold": "对比度阈值",
+  "Blur radius": "模糊半径",
+  "Unsharp mask": "USM 锐化",
+  "RL deconvolution": "RL 反卷积",
+  "Radius": "半径",
+  "Threshold": "阈值",
+  "Fade-in start": "淡入起点",
+  "Fade-in end": "淡入终点",
+  "Fade-out start": "淡出起点",
+  "Fade-out end": "淡出终点",
+  "Amount": "数量",
+  "Sharpen only edges": "仅锐化边缘",
+  "Edge radius": "边缘半径",
+  "Edge tolerance": "边缘容差",
+  "Halo control": "光晕控制",
+  "Halo amount": "光晕数量",
+  "Damping": "阻尼",
+  "Iterations": "迭代次数"
+}

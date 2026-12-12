@@ -847,15 +847,15 @@ function he(e, n, r) {
 	return Math.min(Math.max(r, a), o);
 }
 function j() {
-	let { Slider: n } = O.components, { Section: r, SegmentedControl: i, Stack: a, Toggle: o } = O.ui, s = O.develop.useParamScope(), c = T(s.getParams()), l = (e, t) => {
+	let { Slider: n } = O.components, { Section: r, SegmentedControl: i, Stack: a, Toggle: o } = O.ui, s = O.develop.useParamScope(), c = T(s.getParams()), l = O.i18n.useT(), u = (e, t) => {
 		let n = {};
 		for (let r of t) n[C(r)] = E(e, r);
 		s.setParams(n);
-	}, u = (r) => {
+	}, d = (r) => {
 		let i = t[r], a = ae[r] ?? x[r];
 		return /* @__PURE__ */ D.createElement(n, {
 			key: r,
-			label: a,
+			label: l(a),
 			value: c[r],
 			min: i.min,
 			max: i.max,
@@ -863,37 +863,40 @@ function j() {
 			defaultValue: e[r],
 			onChange: (e) => {
 				let t = T(s.getParams()), n = Math.min(Math.max(e, i.min), i.max);
-				l({
+				u({
 					...t,
 					[r]: he(t, r, n)
 				}, [r]);
 			},
 			onCommit: () => s.commit(`${k}: ${x[r].toLowerCase()}`)
 		});
-	}, d = (e) => /* @__PURE__ */ D.createElement(o, {
+	}, f = (e) => /* @__PURE__ */ D.createElement(o, {
 		checked: c[e],
-		label: x[e],
+		label: l(x[e]),
 		onChange: (t) => {
-			l({
+			u({
 				...T(s.getParams()),
 				[e]: t
 			}, [e]), s.commit(`${k}: ${x[e].toLowerCase()} ${t ? "on" : "off"}`);
 		}
-	}), f = c.method === "usm";
+	}), p = c.method === "usm";
 	return /* @__PURE__ */ D.createElement(a, {
 		gap: 6,
 		style: s.maskId === null ? { padding: 12 } : void 0
-	}, /* @__PURE__ */ D.createElement(a, { gap: 2 }, u("contrast"), u("blurRadius")), /* @__PURE__ */ D.createElement(i, {
+	}, /* @__PURE__ */ D.createElement(a, { gap: 2 }, d("contrast"), d("blurRadius")), /* @__PURE__ */ D.createElement(i, {
 		size: "sm",
 		value: c.method,
-		options: me,
+		options: me.map((e) => ({
+			value: e.value,
+			label: l(e.label)
+		})),
 		onChange: (e) => {
-			l({
+			u({
 				...T(s.getParams()),
 				method: e === "rld" ? "rld" : "usm"
 			}, ["method"]), s.commit(`${k}: ${x.method.toLowerCase()}`);
 		}
-	}), f ? /* @__PURE__ */ D.createElement(D.Fragment, null, /* @__PURE__ */ D.createElement(a, { gap: 2 }, u("radius")), /* @__PURE__ */ D.createElement(r, { title: "Threshold" }, /* @__PURE__ */ D.createElement(a, { gap: 2 }, A.map((e) => u(e)))), /* @__PURE__ */ D.createElement(a, { gap: 2 }, u("amount")), /* @__PURE__ */ D.createElement(a, { gap: 2 }, d("edgesOnly"), c.edgesOnly ? /* @__PURE__ */ D.createElement(D.Fragment, null, u("edgesRadius"), u("edgesTolerance")) : null), /* @__PURE__ */ D.createElement(a, { gap: 2 }, d("haloControl"), c.haloControl ? u("haloAmount") : null)) : /* @__PURE__ */ D.createElement(a, { gap: 2 }, u("deconvRadius"), u("deconvAmount"), u("deconvDamping"), u("deconvIterations")));
+	}), p ? /* @__PURE__ */ D.createElement(D.Fragment, null, /* @__PURE__ */ D.createElement(a, { gap: 2 }, d("radius")), /* @__PURE__ */ D.createElement(r, { title: l("Threshold") }, /* @__PURE__ */ D.createElement(a, { gap: 2 }, A.map((e) => d(e)))), /* @__PURE__ */ D.createElement(a, { gap: 2 }, d("amount")), /* @__PURE__ */ D.createElement(a, { gap: 2 }, f("edgesOnly"), c.edgesOnly ? /* @__PURE__ */ D.createElement(D.Fragment, null, d("edgesRadius"), d("edgesTolerance")) : null), /* @__PURE__ */ D.createElement(a, { gap: 2 }, f("haloControl"), c.haloControl ? d("haloAmount") : null)) : /* @__PURE__ */ D.createElement(a, { gap: 2 }, d("deconvRadius"), d("deconvAmount"), d("deconvDamping"), d("deconvIterations")));
 }
 //#endregion
 //#region src/glsl.ts

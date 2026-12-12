@@ -68,6 +68,10 @@ The panel also works inside a mask, so the sharpening can be local.
   up to about 3 L* where the graphics driver rounds half floats toward zero
   (Direct3D on Windows).
 
+## Languages
+
+From 1.3.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
+
 ## Development
 
 ```

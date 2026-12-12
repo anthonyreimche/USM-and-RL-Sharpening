@@ -34,6 +34,7 @@ type FakeMembers = Pick<
   develop: Pick<SafelightAPI["develop"], "useParamScope">;
   ui: Pick<SafelightAPI["ui"], "Section" | "SegmentedControl" | "Stack" | "Toggle">;
   stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
+  i18n: SafelightAPI["i18n"];
 };
 
 /** The develop store's members this extension touches. */
@@ -57,10 +58,25 @@ export interface Rig {
   unregistered: string[];
   /** Replaces the photo's bag from outside the panel, as an undo or a paste would. */
   replace(params: Record<string, unknown>): void;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
 
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+
 /** `maskId` is the scope useParamScope hands the panel: null for the dock. */
-export function fakeApi(initial: Record<string, unknown> = {}, maskId: string | null = null): Rig {
+export function fakeApi(
+  initial: Record<string, unknown> = {},
+  maskId: string | null = null,
+  { language = "en", messages = {} as Record<string, string> } = {},
+): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const commits: string[] = [];
@@ -110,6 +126,13 @@ export function fakeApi(initial: Record<string, unknown> = {}, maskId: string | 
     develop: { useParamScope },
     ui: ui as unknown as FakeMembers["ui"],
     stores: { create, useDevelopStore: develop as unknown as SafelightAPI["stores"]["useDevelopStore"] },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
   };
 
   return {
@@ -120,6 +143,7 @@ export function fakeApi(initial: Record<string, unknown> = {}, maskId: string | 
     commits,
     unregistered,
     replace: (params) => develop.setState({ paramBag: { ...params } }),
+    asked,
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {
         const props = sliderProps.get(Number(el.getAttribute("data-slider")));

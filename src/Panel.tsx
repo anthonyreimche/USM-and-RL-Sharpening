@@ -38,6 +38,7 @@ export function SharpeningPanel() {
   const { Section, SegmentedControl, Stack, Toggle } = api.ui;
   const scope = api.develop.useParamScope();
   const p = readParams(scope.getParams());
+  const t = api.i18n.useT();
 
   const write = (next: Params, keys: readonly EditKey[]) => {
     const patch: Record<string, number | boolean> = {};
@@ -51,7 +52,7 @@ export function SharpeningPanel() {
     return (
       <Slider
         key={key}
-        label={label}
+        label={t(label)}
         value={p[key]}
         min={range.min}
         max={range.max}
@@ -70,7 +71,7 @@ export function SharpeningPanel() {
   const toggle = (key: Switch) => (
     <Toggle
       checked={p[key]}
-      label={LABELS[key]}
+      label={t(LABELS[key])}
       onChange={(checked) => {
         write({ ...readParams(scope.getParams()), [key]: checked }, [key]);
         scope.commit(`${TITLE}: ${LABELS[key].toLowerCase()} ${checked ? "on" : "off"}`);
@@ -89,7 +90,7 @@ export function SharpeningPanel() {
       <SegmentedControl
         size="sm"
         value={p.method}
-        options={METHODS}
+        options={METHODS.map((m) => ({ value: m.value, label: t(m.label) }))}
         onChange={(v) => {
           write({ ...readParams(scope.getParams()), method: v === "rld" ? "rld" : "usm" }, ["method"]);
           scope.commit(`${TITLE}: ${LABELS.method.toLowerCase()}`);
@@ -98,7 +99,7 @@ export function SharpeningPanel() {
       {usm ? (
         <>
           <Stack gap={2}>{slider("radius")}</Stack>
-          <Section title="Threshold">
+          <Section title={t("Threshold")}>
             <Stack gap={2}>{THRESHOLD.map((key) => slider(key))}</Stack>
           </Section>
           <Stack gap={2}>{slider("amount")}</Stack>

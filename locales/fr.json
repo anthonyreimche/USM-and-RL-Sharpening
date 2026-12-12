@@ -1,0 +1,21 @@
+{
+  "USM and RL Sharpening": "Netteté USM et RL",
+  "Contrast threshold": "Seuil de contraste",
+  "Blur radius": "Rayon de flou",
+  "Unsharp mask": "Masque flou",
+  "RL deconvolution": "Déconvolution RL",
+  "Radius": "Rayon",
+  "Threshold": "Seuil",
+  "Fade-in start": "Début du fondu d'entrée",
+  "Fade-in end": "Fin du fondu d'entrée",
+  "Fade-out start": "Début du fondu de sortie",
+  "Fade-out end": "Fin du fondu de sortie",
+  "Amount": "Quantité",
+  "Sharpen only edges": "Netteté des bords uniquement",
+  "Edge radius": "Rayon des bords",
+  "Edge tolerance": "Tolérance des bords",
+  "Halo control": "Contrôle des halos",
+  "Halo amount": "Quantité de halo",
+  "Damping": "Amortissement",
+  "Iterations": "Itérations"
+}
